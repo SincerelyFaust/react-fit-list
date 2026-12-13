@@ -200,7 +200,8 @@ h2 {
   width: 100%;
 }
 
-.tag,
+.showcase-row .tag,
+.popover .tag,
 .more,
 .filter-chip,
 .default-more {
@@ -213,7 +214,8 @@ h2 {
   font-size: 0.95rem;
 }
 
-.tag {
+.showcase-row .tag,
+.popover .tag {
   border: 1px solid #dbe4ff;
   background: #eef2ff;
   color: #3730a3;

@@ -1,3 +1,15 @@
+import Prism from "prismjs";
+
+import "prismjs/components/prism-typescript.js";
+import "prismjs/components/prism-jsx.js";
+import "prismjs/components/prism-tsx.js";
+import "prismjs/components/prism-bash.js";
+import "prismjs/themes/prism.css";
+
+function highlightCode(code: HTMLElement, language: "bash" | "typescript" | "tsx") {
+  code.innerHTML = Prism.highlight(code.textContent ?? "", Prism.languages[language], language);
+}
+
 const copyIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`;
 const checkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`;
 
@@ -56,17 +68,20 @@ for (const pre of document.querySelectorAll<HTMLPreElement>(".docs-content pre")
   const wrapper = existing ?? document.createElement("div");
   wrapper.className = "docs-code";
 
+  const language = pre.closest("#development, [data-install]")
+    ? "bash"
+    : code.textContent?.startsWith("type ")
+      ? "typescript"
+      : "tsx";
+
   let toolbar = wrapper.querySelector<HTMLElement>(".docs-code-toolbar");
   if (!toolbar) {
     toolbar = document.createElement("div");
     toolbar.className = "docs-code-toolbar";
     const label = document.createElement("span");
     label.className = "code-label";
-    label.textContent = pre.closest("#development")
-      ? "Terminal"
-      : code.textContent?.startsWith("type ")
-        ? "TypeScript"
-        : "TSX";
+    label.textContent =
+      language === "bash" ? "Terminal" : language === "typescript" ? "TypeScript" : "TSX";
     toolbar.append(label);
     pre.before(wrapper);
     wrapper.append(toolbar, pre);
@@ -75,6 +90,7 @@ for (const pre of document.querySelectorAll<HTMLPreElement>(".docs-content pre")
   pre.tabIndex = 0;
   pre.setAttribute("aria-label", "Code example");
   const reset = addCopyButton(toolbar, code);
+  highlightCode(code, language);
 
   const switcher = wrapper.querySelector<HTMLElement>(".package-switcher");
   if (!switcher) continue;
@@ -85,6 +101,7 @@ for (const pre of document.querySelectorAll<HTMLPreElement>(".docs-content pre")
   for (const button of buttons) {
     button.addEventListener("click", () => {
       code.textContent = button.dataset.command ?? "";
+      highlightCode(code, language);
       for (const option of buttons) {
         option.setAttribute("aria-pressed", String(option === button));
       }
@@ -94,6 +111,38 @@ for (const pre of document.querySelectorAll<HTMLPreElement>(".docs-content pre")
 }
 
 const sectionLinks = document.querySelectorAll<HTMLAnchorElement>(".docs-nav a");
+const toc = document.querySelector<HTMLDetailsElement>(".docs-toc");
+const tocCurrent = toc?.querySelector<HTMLElement>(".docs-toc-current");
+const tocSummary = toc?.querySelector<HTMLElement>("summary");
+const mobile = window.matchMedia("(max-width: 720px)");
+
+function syncTocLayout() {
+  if (toc) toc.open = !mobile.matches;
+}
+
+syncTocLayout();
+mobile.addEventListener("change", syncTocLayout);
+
+for (const link of sectionLinks) {
+  link.addEventListener("click", () => {
+    if (!mobile.matches || !toc) return;
+    toc.open = false;
+    tocSummary?.focus({ preventScroll: true });
+  });
+}
+
+document.addEventListener("click", (event) => {
+  if (mobile.matches && toc?.open && event.target instanceof Node && !toc.contains(event.target)) {
+    toc.open = false;
+  }
+});
+
+toc?.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && mobile.matches && toc.open) {
+    toc.open = false;
+    tocSummary?.focus();
+  }
+});
 
 function updateCurrentSection() {
   const sections = document.querySelectorAll<HTMLElement>(".docs-content section[id]");
@@ -109,6 +158,7 @@ function updateCurrentSection() {
   for (const link of sectionLinks) {
     if (link.hash === `#${current}`) {
       link.setAttribute("aria-current", "location");
+      if (tocCurrent) tocCurrent.textContent = link.textContent;
     } else {
       link.removeAttribute("aria-current");
     }
