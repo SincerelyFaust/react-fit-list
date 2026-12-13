@@ -1,29 +1,20 @@
 import type * as React from "react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useControllableState } from "./useControllableState";
-import type { UseFitListOptions, UseFitListResult } from "../types";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-const useIsoLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import type { UseFitListOptions, UseFitListResult } from "../types";
+import { useControllableState } from "./useControllableState";
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function toNonNegativeNumber(value: unknown, fallback = 0) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.max(0, value)
-    : fallback;
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : fallback;
 }
 
 function getEstimatedWidth<T>(
   item: T,
   index: number,
   estimateItemWidth: number | ((item: T, index: number) => number) | undefined,
-  fallback: number
+  fallback: number,
 ) {
   if (typeof estimateItemWidth === "function") {
     return toNonNegativeNumber(estimateItemWidth(item, index), fallback);
@@ -78,9 +69,7 @@ export function useFitList<T>({
 
   const normalizedSpacing = toNonNegativeNumber(spacing, 8);
   const normalizedDisclosureWidth =
-    typeof disclosureWidth === "number"
-      ? toNonNegativeNumber(disclosureWidth, 0)
-      : undefined;
+    typeof disclosureWidth === "number" ? toNonNegativeNumber(disclosureWidth, 0) : undefined;
 
   const compute = useCallback(() => {
     const container = containerRef.current;
@@ -111,7 +100,7 @@ export function useFitList<T>({
       items.length,
       typeof maxVisibleItems === "number" && Number.isFinite(maxVisibleItems)
         ? Math.max(0, Math.floor(maxVisibleItems))
-        : items.length
+        : items.length,
     );
     let nextVisible = largestAllowedCount;
 
@@ -153,9 +142,7 @@ export function useFitList<T>({
       const itemsGap = count > 1 ? normalizedSpacing * (count - 1) : 0;
       const currentDisclosureWidth = getDisclosureWidth(hiddenCount);
       const disclosureGap =
-        (hiddenCount > 0 || reserveDisclosureSpace) && count > 0
-          ? normalizedSpacing
-          : 0;
+        (hiddenCount > 0 || reserveDisclosureSpace) && count > 0 ? normalizedSpacing : 0;
       const total = itemsWidth + itemsGap + disclosureGap + currentDisclosureWidth;
 
       if (total <= containerWidth) {
@@ -228,7 +215,7 @@ export function useFitList<T>({
         itemNodeMap.current.delete(key);
       }
     },
-    []
+    [],
   );
 
   const registerMeasureItem = useCallback(
@@ -239,7 +226,7 @@ export function useFitList<T>({
         measureNodeMap.current.delete(key);
       }
     },
-    []
+    [],
   );
 
   const registerDisclosure = useCallback((node: HTMLElement | null) => {

@@ -31,7 +31,7 @@ export function useControllableState<T>({
       }
       onChange?.(next);
     },
-    [isControlled, onChange]
+    [isControlled, onChange],
   );
 
   return [current, setValue] as const;

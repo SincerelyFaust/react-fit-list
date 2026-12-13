@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+
 import { FitList } from "react-fit-list";
 import type { FitListDisclosureRenderArgs } from "react-fit-list";
+
 import "./App.css";
+
 import { FaGithub } from "react-icons/fa";
 import { SiNpm } from "react-icons/si";
 
@@ -70,8 +73,7 @@ const filters: Filter[] = [
   { id: 5, label: "This week" },
 ];
 
-const githubUrl =
-  "https://github.com/SincerelyFaust/react-fit-list?tab=readme-ov-file";
+const githubUrl = "https://github.com/SincerelyFaust/react-fit-list?tab=readme-ov-file";
 const npmUrl = "https://www.npmjs.com/package/react-fit-list";
 const DESKTOP_FRAME_WIDTH = 520;
 const MOBILE_FRAME_MIN_WIDTH = 260;
@@ -187,33 +189,26 @@ function App() {
       const minLeft = Math.max(viewportPadding - shellRect.left, 8);
       const maxLeft = Math.max(
         minLeft,
-        window.innerWidth - viewportPadding - shellRect.left - popoverWidth
+        window.innerWidth - viewportPadding - shellRect.left - popoverWidth,
       );
       const nextLeft = Math.min(Math.max(popover.anchorLeft, minLeft), maxLeft);
 
-      const spaceBelow =
-        window.innerHeight - shellRect.top - popover.anchorBottom;
+      const spaceBelow = window.innerHeight - shellRect.top - popover.anchorBottom;
       const canPlaceBelow = spaceBelow >= popoverHeight + 10;
 
       const preferredTop = canPlaceBelow
         ? popover.anchorBottom + 10
-        : Math.max(
-            viewportPadding - shellRect.top,
-            popover.anchorTop - popoverHeight - 10
-          );
+        : Math.max(viewportPadding - shellRect.top, popover.anchorTop - popoverHeight - 10);
 
       const maxTop = Math.max(
         viewportPadding - shellRect.top,
-        window.innerHeight - viewportPadding - shellRect.top - popoverHeight
+        window.innerHeight - viewportPadding - shellRect.top - popoverHeight,
       );
 
       const nextTop = Math.min(preferredTop, maxTop);
 
       setPopover((current) => {
-        if (
-          !current ||
-          (current.left === nextLeft && current.top === nextTop)
-        ) {
+        if (!current || (current.left === nextLeft && current.top === nextTop)) {
           return current;
         }
 
@@ -237,7 +232,7 @@ function App() {
 
   const openDisclosurePopover = (
     args: FitListDisclosureRenderArgs<Item>,
-    event: React.MouseEvent<HTMLElement>
+    event: React.MouseEvent<HTMLElement>,
   ) => {
     const frameShell = frameShellRef.current;
     if (!frameShell) return;
@@ -250,9 +245,7 @@ function App() {
       const isSame =
         current &&
         current.hiddenItems.length === args.hiddenItems.length &&
-        current.hiddenItems.every(
-          (item, index) => item.id === args.hiddenItems[index]?.id
-        );
+        current.hiddenItems.every((item, index) => item.id === args.hiddenItems[index]?.id);
 
       if (isSame) {
         return null;
@@ -272,10 +265,7 @@ function App() {
   const mobileSliderMax =
     typeof window === "undefined"
       ? DESKTOP_FRAME_WIDTH
-      : Math.max(
-          MOBILE_FRAME_MIN_WIDTH,
-          Math.min(DESKTOP_FRAME_WIDTH, window.innerWidth - 32)
-        );
+      : Math.max(MOBILE_FRAME_MIN_WIDTH, Math.min(DESKTOP_FRAME_WIDTH, window.innerWidth - 32));
 
   return (
     <main className="page">
@@ -286,27 +276,17 @@ function App() {
               <span className="package-name">react-fit-list</span>
             </h1>
             <p className="description">
-              A headless React utility for responsive lists that collapse
-              overflowing items into a customizable disclosure.
+              A headless React utility for responsive lists that collapse overflowing items into a
+              customizable disclosure.
             </p>
           </div>
 
           <div className="hero-actions" aria-label="Project links">
-            <a
-              className="link-pill"
-              href={npmUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="link-pill" href={npmUrl} target="_blank" rel="noreferrer">
               <SiNpm />
               <span>NPM</span>
             </a>
-            <a
-              className="link-pill"
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="link-pill" href={githubUrl} target="_blank" rel="noreferrer">
               <FaGithub />
               <span>GitHub</span>
             </a>
@@ -350,10 +330,7 @@ function App() {
               className="example-frame"
               style={{
                 width: isMobileViewport
-                  ? `min(100%, ${Math.min(
-                      mobileFrameWidth,
-                      mobileSliderMax
-                    )}px)`
+                  ? `min(100%, ${Math.min(mobileFrameWidth, mobileSliderMax)}px)`
                   : "min(100%, 520px)",
               }}
             >
@@ -446,9 +423,7 @@ function App() {
                         onClick={toggleOpen}
                         aria-expanded={isOpen}
                         aria-label={
-                          isOpen
-                            ? "Show fewer recipients"
-                            : `Show ${hiddenCount} more recipients`
+                          isOpen ? "Show fewer recipients" : `Show ${hiddenCount} more recipients`
                         }
                       >
                         {isOpen ? "−" : `+${hiddenCount}`}
@@ -468,9 +443,7 @@ function App() {
                     spacing={8}
                     className="filter-list"
                     disclosureClassName="default-more"
-                    renderItem={(item) => (
-                      <span className="filter-chip">{item.label}</span>
-                    )}
+                    renderItem={(item) => <span className="filter-chip">{item.label}</span>}
                   />
                 </article>
 
@@ -492,11 +465,7 @@ function App() {
                         className="more"
                         onClick={toggleOpen}
                         aria-expanded={isOpen}
-                        aria-label={
-                          isOpen
-                            ? "Show fewer tags"
-                            : `Show ${hiddenCount} more tags`
-                        }
+                        aria-label={isOpen ? "Show fewer tags" : `Show ${hiddenCount} more tags`}
                       >
                         {isOpen ? "Show less" : `+${hiddenCount}`}
                       </button>

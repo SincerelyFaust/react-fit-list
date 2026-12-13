@@ -1,4 +1,5 @@
 import * as React from "react";
+
 import { useFitList } from "../hooks/useFitList";
 import type { FitListDisclosureRenderArgs, FitListProps } from "../types";
 
@@ -16,12 +17,7 @@ function defaultDisclosure({
     : `Show ${hiddenCount} more item${hiddenCount === 1 ? "" : "s"}`;
 
   return (
-    <button
-      type="button"
-      onClick={toggleOpen}
-      aria-expanded={isOpen}
-      aria-label={label}
-    >
+    <button type="button" onClick={toggleOpen} aria-expanded={isOpen} aria-label={label}>
       {isOpen ? "Show less" : `+${hiddenCount}`}
     </button>
   );
@@ -73,9 +69,7 @@ export function FitList<T>({
   const disclosureMeasureRef = React.useRef<HTMLSpanElement | null>(null);
   const isDefaultDisclosureRenderer = renderDisclosure === defaultDisclosure;
   const normalizedSpacing =
-    typeof spacing === "number" && Number.isFinite(spacing)
-      ? Math.max(0, spacing)
-      : 8;
+    typeof spacing === "number" && Number.isFinite(spacing) ? Math.max(0, spacing) : 8;
 
   const measureDisclosureWidth = React.useCallback(
     (hiddenCount: number) => {
@@ -102,7 +96,7 @@ export function FitList<T>({
 
       return Math.max(0, node.offsetWidth || 44);
     },
-    [isDefaultDisclosureRenderer, disclosureWidth, measureCustomDisclosureWidth]
+    [isDefaultDisclosureRenderer, disclosureWidth, measureCustomDisclosureWidth],
   );
 
   const {
@@ -143,15 +137,11 @@ export function FitList<T>({
     }
 
     if (trimFrom === "end") {
-      return items
-        .slice(0, closedVisibleItems.length)
-        .map((item, index) => ({ item, index }));
+      return items.slice(0, closedVisibleItems.length).map((item, index) => ({ item, index }));
     }
 
     const startIndex = items.length - closedVisibleItems.length;
-    return items
-      .slice(startIndex)
-      .map((item, index) => ({ item, index: startIndex + index }));
+    return items.slice(startIndex).map((item, index) => ({ item, index: startIndex + index }));
   }, [trimFrom, isOpen, items, closedVisibleItems.length]);
 
   // Avoid mounting a second copy of a custom disclosure renderer in the hidden
@@ -181,14 +171,13 @@ export function FitList<T>({
       ? React.cloneElement(disclosureChildren, {
           className: mergeClassNames(
             disclosureClassName,
-            (disclosureChildren.props as { className?: string }).className
+            (disclosureChildren.props as { className?: string }).className,
           ),
         } as React.HTMLAttributes<HTMLElement>)
       : disclosureChildren;
 
   const isAdjacentDisclosure = disclosurePlacement === "adjacent" && !isOpen;
-  const shouldPlaceDisclosureBeforeItems =
-    isAdjacentDisclosure && trimFrom === "start";
+  const shouldPlaceDisclosureBeforeItems = isAdjacentDisclosure && trimFrom === "start";
   const shouldRenderDisclosure = isOverflowing || reserveDisclosureSpace;
 
   const disclosureNode = shouldRenderDisclosure ? (

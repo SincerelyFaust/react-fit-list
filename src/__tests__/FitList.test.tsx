@@ -1,12 +1,11 @@
 import React from "react";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { fireEvent, render, screen } from "@testing-library/react";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { FitList } from "../components/FitList";
 
-const originalClientWidth = Object.getOwnPropertyDescriptor(
-  HTMLElement.prototype,
-  "clientWidth"
-);
+const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
@@ -19,11 +18,7 @@ beforeAll(() => {
 
 afterAll(() => {
   if (originalClientWidth) {
-    Object.defineProperty(
-      HTMLElement.prototype,
-      "clientWidth",
-      originalClientWidth
-    );
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", originalClientWidth);
     return;
   }
 
@@ -40,7 +35,7 @@ describe("FitList", () => {
         measurementMode="estimated"
         estimateItemWidth={80}
         reserveDisclosureSpace={false}
-      />
+      />,
     );
 
     expect(screen.getAllByText("Security").length).toBeGreaterThan(0);
@@ -54,7 +49,7 @@ describe("FitList", () => {
         getItemKey={(item) => item}
         renderItem={(item) => <span>{item}</span>}
         emptyFallback={<span>—</span>}
-      />
+      />,
     );
 
     expect(screen.getByText("—")).toBeTruthy();
@@ -70,7 +65,7 @@ describe("FitList", () => {
         estimateItemWidth={80}
         disclosureWidth={40}
         trimFrom="start"
-      />
+      />,
     );
 
     expect(container.firstElementChild?.textContent).toBe("CD+2");
@@ -87,7 +82,7 @@ describe("FitList", () => {
         disclosureWidth={40}
         trimFrom="end"
         disclosurePlacement="adjacent"
-      />
+      />,
     );
 
     const root = container.firstElementChild as HTMLElement;
@@ -108,7 +103,7 @@ describe("FitList", () => {
         disclosureWidth={40}
         trimFrom="start"
         disclosurePlacement="adjacent"
-      />
+      />,
     );
 
     expect(container.firstElementChild?.textContent).toBe("+2CD");
@@ -124,7 +119,7 @@ describe("FitList", () => {
         estimateItemWidth={20}
         disclosureWidth={40}
         maxVisibleItems={2}
-      />
+      />,
     );
 
     expect(container.firstElementChild?.textContent).toBe("AB+2");
@@ -139,7 +134,7 @@ describe("FitList", () => {
         measurementMode="estimated"
         estimateItemWidth={80}
         disclosureWidth={40}
-      />
+      />,
     );
 
     const button = screen.getByRole("button", { name: "Show 2 more items" });
@@ -165,7 +160,7 @@ describe("FitList", () => {
         listProps={{ title: "fit-list-items" }}
         itemProps={{ role: "listitem" }}
         disclosureWrapperProps={{ title: "fit-list-disclosure" }}
-      />
+      />,
     );
 
     expect(screen.getByRole("list", { name: "Tags" })).toBeTruthy();
@@ -188,10 +183,9 @@ describe("FitList", () => {
         measurementMode="estimated"
         estimateItemWidth={80}
         measureDisclosureWidth={(hiddenCount) => (hiddenCount > 1 ? 100 : 40)}
-      />
+      />,
     );
 
     expect(container.firstElementChild?.textContent).toBe("AShow 3 more");
   });
-
 });
