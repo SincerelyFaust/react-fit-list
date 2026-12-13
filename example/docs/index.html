@@ -47,8 +47,12 @@
               <h2>Getting started</h2>
               <p>
                 react-fit-list is a headless React utility for responsive single-row lists that
-                collapse overflowing items into a customizable disclosure. It provides a
-                <code>FitList</code> component and a <code>useFitList</code> hook, both typed.
+                collapse overflowing items into a customizable disclosure.
+              </p>
+              <p>
+                Use the <code>&lt;FitList /&gt;</code> component for a ready-to-use solution, or the
+                <code>useFitList()</code> hook when you need full control over your markup. Both
+                APIs are fully typed and customizable.
               </p>
               <h3>Installation</h3>
               <div class="docs-code" data-install>
@@ -375,11 +379,14 @@ export function Example() {
               <aside class="docs-note">
                 <strong>Good to know</strong>
                 <p>
-                  The default button displays +N while closed and Show less while open. Opening
-                  makes all items available to the renderer; the default single-row layout still
-                  clips overflow. For a popover or menu, use a custom disclosure and render the
-                  hidden items yourself. Use <code>listProps.style</code> if you need to override
-                  the layout.
+                  The default disclosure toggles between <code>+N</code> and <code>Show less</code>.
+                  Opening the list makes all items available to the renderer but does not change the
+                  default single-row layout, which still clips overflow.
+                </p>
+                <p>
+                  For custom popovers, dropdowns, or menus, use
+                  <code>renderDisclosure</code> together with <code>hiddenItems</code>. To customize
+                  the expanded layout, use <code>listProps.style</code>.
                 </p>
               </aside>
               <pre><code>&lt;FitList
@@ -401,13 +408,107 @@ export function Example() {
                 control over markup. Attach <code>containerRef</code> to the row and register your
                 item and disclosure nodes as needed.
               </p>
-              <pre><code>import { useFitList } from "react-fit-list";
+              <h3>Headless example</h3>
+              <p>
+                This example keeps the main row on a single line and reveals the overflow items
+                below it. The row uses <code>closedVisibleItems</code> and the disclosure uses
+                <code>closedHiddenItems</code> so the original split stays available when open.
+                Unlike these closed-state fields, <code>visibleItems</code> includes all items when
+                open.
+              </p>
+              <pre><code>import { useId } from "react";
 
-const fit = useFitList({
-  items,
-  getItemKey: (item) =&gt; item.id,
-  spacing: 8,
-});</code></pre>
+import { useFitList } from "react-fit-list";
+
+const items = [
+  { id: 1, label: "Security" },
+  { id: 2, label: "Startups" },
+  { id: 3, label: "Fintech" },
+  { id: 4, label: "B2B SaaS" },
+];
+
+const getItemKey = (item: (typeof items)[number]) =&gt; item.id;
+const itemStyle = {
+  flex: "0 0 auto",
+  whiteSpace: "nowrap",
+  padding: "4px 10px",
+  border: "1px solid #d0d7de",
+  borderRadius: 999,
+} as const;
+
+export function HeadlessExample() {
+  const overflowId = useId();
+  const fit = useFitList({
+    items,
+    getItemKey,
+    spacing: 8,
+    disclosureWidth: 48,
+  });
+
+  return (
+    &lt;div style={{ width: 240, maxWidth: "100%", position: "relative" }}&gt;
+      &lt;div
+        ref={fit.containerRef}
+        style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}
+      &gt;
+        {fit.closedVisibleItems.map((item) =&gt; (
+          &lt;span key={item.id} ref={fit.registerItem(item.id)} style={itemStyle}&gt;
+            {item.label}
+          &lt;/span&gt;
+        ))}
+        {fit.isOverflowing &amp;&amp; (
+          &lt;button
+            type="button"
+            ref={fit.registerDisclosure}
+            style={{ flex: "0 0 48px", width: 48, boxSizing: "border-box", padding: 0 }}
+            aria-expanded={fit.isOpen}
+            aria-controls={overflowId}
+            aria-label={
+              fit.isOpen ? "Hide overflow items" : `Show ${fit.closedHiddenCount} more items`
+            }
+            onClick={fit.toggleOpen}
+          &gt;
+            {fit.isOpen ? "−" : `+${fit.closedHiddenCount}`}
+          &lt;/button&gt;
+        )}
+      &lt;/div&gt;
+
+      &lt;ul id={overflowId} hidden={!fit.isOpen || !fit.isOverflowing}&gt;
+        {fit.closedHiddenItems.map((item) =&gt; (
+          &lt;li key={item.id}&gt;{item.label}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+
+      {/* Measure every item, including those that do not fit. */}
+      &lt;div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: 0,
+          height: 0,
+          overflow: "hidden",
+          visibility: "hidden",
+          pointerEvents: "none",
+        }}
+      &gt;
+        &lt;div style={{ display: "flex", width: "max-content" }}&gt;
+          {items.map((item) =&gt; (
+            &lt;span key={item.id} ref={fit.registerMeasureItem(item.id)} style={itemStyle}&gt;
+              {item.label}
+            &lt;/span&gt;
+          ))}
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+              <p>
+                Register every item in the hidden measurement tree so items can be measured even
+                when they do not fit. Use the same item styles for the visible row and measurement
+                nodes, and match the rendered gap and disclosure width to the hook options.
+              </p>
               <h3>Options</h3>
               <div class="docs-table" tabindex="0" role="region" aria-label="Option reference">
                 <table>
@@ -610,23 +711,36 @@ const fit = useFitList({
                   <span class="docs-eyebrow">Default</span>
                   <strong><code>actual</code></strong>
                   <p>
-                    Use <code>measurementMode="actual"</code> when widths depend on text, fonts, or
-                    CSS. The component renders a visually hidden measurement tree. Keep
-                    <code>renderItem</code> deterministic and use <code>sizerClassName</code> when
-                    item sizing depends on CSS not already applied through
-                    <code>itemClassName</code>.
+                    Use <code>measurementMode="actual"</code> when item widths depend on text,
+                    fonts, or CSS.
+                  </p>
+                  <p>
+                    This mode measures actual DOM elements. The component uses a visually hidden
+                    measurement tree to calculate widths without affecting the visible layout.
+                  </p>
+                  <p>
+                    Keep <code>renderItem</code> deterministic and use <code>sizerClassName</code>
+                    when additional sizing styles are needed.
                   </p>
                 </div>
                 <div class="docs-choice">
                   <span class="docs-eyebrow">Known widths</span>
                   <strong><code>estimated</code></strong>
                   <p>
-                    Use <code>measurementMode="estimated"</code> when you know roughly how wide
-                    items are and prefer to calculate using estimates. The fit calculation uses
-                    prefix sums internally and scales linearly with the number of items.
+                    Use <code>measurementMode="estimated"</code> when item widths are known or can
+                    be reasonably approximated.
+                  </p>
+                  <p>
+                    This mode calculates the fit using supplied width estimates instead of measuring
+                    individual item widths.
                   </p>
                 </div>
               </div>
+              <p>
+                Both measurement modes use prefix sums internally, allowing the fitting calculation
+                to scale linearly with the number of items rather than repeatedly summing visible
+                slices.
+              </p>
               <pre><code>&lt;FitList
   items={items}
   getItemKey={(item) =&gt; item.id}

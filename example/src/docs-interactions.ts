@@ -64,7 +64,7 @@ for (const pre of document.querySelectorAll<HTMLPreElement>(".docs-content pre")
     label.className = "code-label";
     label.textContent = pre.closest("#development")
       ? "Terminal"
-      : code.textContent?.startsWith("type ") || pre.closest("#hook-api")
+      : code.textContent?.startsWith("type ")
         ? "TypeScript"
         : "TSX";
     toolbar.append(label);
