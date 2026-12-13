@@ -4,7 +4,7 @@ import "prismjs/components/prism-typescript.js";
 import "prismjs/components/prism-jsx.js";
 import "prismjs/components/prism-tsx.js";
 import "prismjs/components/prism-bash.js";
-import "prismjs/themes/prism.css";
+import "prismjs/themes/prism-coy.css";
 
 function highlightCode(code: HTMLElement, language: "bash" | "typescript" | "tsx") {
   code.innerHTML = Prism.highlight(code.textContent ?? "", Prism.languages[language], language);
