@@ -270,8 +270,7 @@ function App() {
               <span className="package-name">react-fit-list</span>
             </h1>
             <p className="description">
-              A headless React utility for responsive lists that collapse overflowing items into a
-              customizable disclosure.
+              A headless React utility for responsive lists with customizable overflow behavior.
             </p>
           </div>
 

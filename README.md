@@ -8,7 +8,7 @@
 
 ![Demo](https://raw.githubusercontent.com/SincerelyFaust/react-fit-list/main/.github/images/demo.gif)
 
-A headless React utility for responsive single-row lists that collapse overflowing items into a customizable disclosure.
+A headless React utility for responsive lists with customizable overflow behavior.
 
 It ships with:
 
