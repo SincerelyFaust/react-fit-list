@@ -37,9 +37,14 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -55,20 +60,48 @@
     "react-dom": ">=18"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
+    "@trivago/prettier-plugin-sort-imports": "^6.1.2",
+    "@types/node": "^25.9.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
     "jsdom": "^29.1.1",
-    "tsup": "^8.5.1",
+    "knip": "^6.55.0",
+    "prettier": "^3.10.2",
+    "publint": "^0.3.25",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.8"
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "dev": "tsdown --watch",
+    "build": "tsdown",
+    "dev:example": "pnpm --filter react-fit-list-example dev",
+    "build:example": "pnpm --filter react-fit-list-example build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
+    "typecheck:watch": "tsc --noEmit --watch",
+    "typecheck:example": "pnpm --filter react-fit-list-example typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
-  }
+    "check:package": "publint && attw --pack .",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run typecheck:example && pnpm run format:check && pnpm run knip && pnpm run test",
+    "check:build": "pnpm run check && pnpm run build && pnpm run check:package && pnpm run build:example",
+    "prepublishOnly": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:package"
+  },
+  "packageManager": "pnpm@12.29.0"
 }

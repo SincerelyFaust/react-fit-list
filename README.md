@@ -223,3 +223,23 @@ On the server, `react-fit-list` renders from the data you provide and measures a
 ## Notes
 
 The component renders a visually hidden measurement tree so item widths can be calculated without changing the visible layout. Keep `renderItem` deterministic and use `sizerClassName` when your item width depends on CSS classes that are not already applied through `itemClassName`.
+
+
+## Development
+
+Use the Node.js version in `.nvmrc` and the pnpm version in `package.json`.
+Install dependencies from the repository root; the example is part of the workspace.
+
+```sh
+nvm use
+pnpm install
+pnpm dev:example
+```
+
+Run `pnpm check` for lint, type, format, unused-code and unit test checks.
+Run `pnpm check:build` to additionally build and validate the package and build the example.
+Use `pnpm format` for formatting and `pnpm lint:fix` for lint fixes when needed.
+
+For the initial tooling migration, run `pnpm install --no-frozen-lockfile` and commit the regenerated
+root lockfile. Existing source formatting is intentionally unchanged; review formatting and lint
+changes separately before running the full checks.

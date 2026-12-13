@@ -24,31 +24,18 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            example/pnpm-lock.yaml
 
-      - name: Install root dependencies
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build library
-        run: pnpm build
-
-      - name: Install example dependencies
-        working-directory: example
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Build example
-        working-directory: example
-        run: pnpm build
+      - name: Validate and build
+        run: pnpm check:build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

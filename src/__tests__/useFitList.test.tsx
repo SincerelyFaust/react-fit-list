@@ -1,12 +1,9 @@
-import React from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
 import { useFitList } from "../hooks/useFitList";
 
-const originalClientWidth = Object.getOwnPropertyDescriptor(
-  HTMLElement.prototype,
-  "clientWidth"
-);
+const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
@@ -19,11 +16,7 @@ beforeAll(() => {
 
 afterAll(() => {
   if (originalClientWidth) {
-    Object.defineProperty(
-      HTMLElement.prototype,
-      "clientWidth",
-      originalClientWidth
-    );
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", originalClientWidth);
     return;
   }
 
@@ -39,7 +32,7 @@ describe("useFitList", () => {
         measurementMode: "estimated",
         estimateItemWidth: 80,
         disclosureWidth: 40,
-      })
+      }),
     );
 
     const container = document.createElement("div");
@@ -66,7 +59,7 @@ describe("useFitList", () => {
         estimateItemWidth: 80,
         disclosureWidth: 80,
         reserveDisclosureSpace: true,
-      })
+      }),
     );
 
     const container = document.createElement("div");
@@ -90,7 +83,7 @@ describe("useFitList", () => {
         estimateItemWidth: 20,
         disclosureWidth: 40,
         maxVisibleItems: 2,
-      })
+      }),
     );
 
     const container = document.createElement("div");
@@ -120,7 +113,7 @@ describe("useFitList", () => {
         }),
       {
         initialProps: { open: false },
-      }
+      },
     );
 
     const container = document.createElement("div");
@@ -156,7 +149,7 @@ describe("useFitList", () => {
         }),
       {
         initialProps: { open: false },
-      }
+      },
     );
 
     const container = document.createElement("div");
