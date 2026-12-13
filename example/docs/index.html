@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Usage and API reference for react-fit-list." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="../src/index.css" />
+    <link rel="stylesheet" href="../src/App.css" />
+    <link rel="stylesheet" href="../src/docs.css" />
+    <title>Documentation — react-fit-list</title>
+  </head>
+  <body>
+    <main class="page docs-page">
+      <div class="content">
+        <header class="hero">
+          <div class="hero-copy">
+            <h1 class="package-name">Documentation</h1>
+            <p class="description">
+              Get started with react-fit-list, explore the API, and make overflow work your way.
+            </p>
+          </div>
+          <div id="project-links">
+            <nav class="hero-actions" aria-label="Project links">
+              <a class="link-pill" href="../">Live demo</a>
+              <a class="link-pill" href="https://www.npmjs.com/package/react-fit-list">NPM</a>
+              <a class="link-pill" href="https://github.com/SincerelyFaust/react-fit-list"
+                >GitHub</a
+              >
+            </nav>
+          </div>
+        </header>
+        <div class="docs-layout">
+          <nav class="docs-nav" aria-label="On this page">
+            <h2>On this page</h2>
+            <a href="#getting-started">Getting started</a>
+            <a href="#component-api">Component API</a>
+            <a href="#disclosure">Custom disclosures</a>
+            <a href="#hook-api">Hook API</a>
+            <a href="#measurement">Measurement modes</a>
+            <a href="#accessibility">Accessibility</a>
+            <a href="#ssr">SSR and hydration</a>
+            <a href="#development">Development</a>
+          </nav>
+          <article class="docs-content">
+            <section id="getting-started">
+              <h2>Getting started</h2>
+              <p>
+                react-fit-list is a headless React utility for responsive single-row lists that
+                collapse overflowing items into a customizable disclosure. It provides a
+                <code>FitList</code> component and a <code>useFitList</code> hook, both typed.
+              </p>
+              <h3>Installation</h3>
+              <div class="docs-code" data-install>
+                <div class="docs-code-toolbar">
+                  <div class="package-switcher" role="group" aria-label="Package manager" hidden>
+                    <button
+                      type="button"
+                      data-command="npm install react-fit-list"
+                      aria-pressed="true"
+                    >
+                      npm
+                    </button>
+                    <button
+                      type="button"
+                      data-command="pnpm add react-fit-list"
+                      aria-pressed="false"
+                    >
+                      pnpm
+                    </button>
+                    <button
+                      type="button"
+                      data-command="yarn add react-fit-list"
+                      aria-pressed="false"
+                    >
+                      yarn
+                    </button>
+                    <button
+                      type="button"
+                      data-command="bun add react-fit-list"
+                      aria-pressed="false"
+                    >
+                      bun
+                    </button>
+                  </div>
+                  <span class="code-label" data-install-label>Terminal</span>
+                </div>
+                <pre><code>npm install react-fit-list</code></pre>
+              </div>
+              <h3>Quick start</h3>
+              <p>Give the list a constrained width and render each item with your own styles.</p>
+              <pre><code>import { FitList } from "react-fit-list";
+
+const items = [
+  { id: 1, label: "Security" },
+  { id: 2, label: "Startups" },
+  { id: 3, label: "Fintech" },
+  { id: 4, label: "B2B SaaS" },
+];
+
+export function Example() {
+  return (
+    &lt;div style={{ width: 240 }}&gt;
+      &lt;FitList
+        items={items}
+        getItemKey={(item) =&gt; item.id}
+        renderItem={(item) =&gt; (
+          &lt;span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              border: "1px solid #d0d7de",
+              borderRadius: 999,
+              padding: "4px 10px",
+              fontSize: 12,
+              whiteSpace: "nowrap",
+            }}
+          &gt;
+            {item.label}
+          &lt;/span&gt;
+        )}
+      /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+              <h3>Choose an API</h3>
+              <div class="docs-choice-grid">
+                <a class="docs-choice" href="#component-api">
+                  <span class="docs-eyebrow">Component</span>
+                  <strong><code>&lt;FitList /&gt;</code></strong>
+                  <span>Render a responsive list with your own items and styles.</span>
+                  <span class="docs-choice-link"
+                    >Component API <span aria-hidden="true">→</span></span
+                  >
+                </a>
+                <a class="docs-choice" href="#hook-api">
+                  <span class="docs-eyebrow">Headless hook</span>
+                  <strong><code>useFitList()</code></strong>
+                  <span>Use the fitting logic with complete control over your markup.</span>
+                  <span class="docs-choice-link">Hook API <span aria-hidden="true">→</span></span>
+                </a>
+              </div>
+            </section>
+            <section id="component-api">
+              <h2>Component API</h2>
+              <p>
+                Use <code>&lt;FitList /&gt;</code> when you want the library to handle layout,
+                hidden measurement nodes, and default disclosure rendering for you.
+              </p>
+              <div class="docs-table" tabindex="0" role="region" aria-label="Prop reference">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Prop</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Default</th>
+                      <th scope="col">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">
+                        <code>items</code>
+                        <span class="docs-required">Required</span>
+                      </th>
+                      <td><code>readonly T[]</code></td>
+                      <td>—</td>
+                      <td>Items to fit into a single row.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        <code>getItemKey</code>
+                        <span class="docs-required">Required</span>
+                      </th>
+                      <td><code>(item, index) =&gt; React.Key</code></td>
+                      <td>—</td>
+                      <td>Returns a stable React key for each item.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        <code>renderItem</code>
+                        <span class="docs-required">Required</span>
+                      </th>
+                      <td><code>(item, index) =&gt; React.ReactNode</code></td>
+                      <td>—</td>
+                      <td>Renders a single item.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>renderDisclosure</code></th>
+                      <td><code>(args) =&gt; React.ReactNode</code></td>
+                      <td><code>+hiddenCount</code> button</td>
+                      <td>
+                        Renders the control shown when items are hidden. Return a custom button or
+                        menu trigger here when you need custom behavior.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>className</code></th>
+                      <td><code>string</code></td>
+                      <td>—</td>
+                      <td>Class applied to the root row.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>listClassName</code></th>
+                      <td><code>string</code></td>
+                      <td>—</td>
+                      <td>Class applied to the visible-items wrapper.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>itemClassName</code></th>
+                      <td><code>string</code></td>
+                      <td>—</td>
+                      <td>Class applied to each visible item wrapper.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>disclosureClassName</code></th>
+                      <td><code>string</code></td>
+                      <td>—</td>
+                      <td>Class applied to the default disclosure button.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>rootProps</code></th>
+                      <td><code>HTMLAttributes&lt;HTMLDivElement&gt;</code></td>
+                      <td>—</td>
+                      <td>
+                        Props spread onto the root container. Useful for roles, labels, data
+                        attributes, and event handlers.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>listProps</code></th>
+                      <td><code>HTMLAttributes&lt;HTMLDivElement&gt;</code></td>
+                      <td>—</td>
+                      <td>Props spread onto the visible-items wrapper.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>itemProps</code></th>
+                      <td>
+                        <code
+                          >HTMLAttributes&lt;HTMLDivElement&gt; | ((item, index) =&gt;
+                          HTMLAttributes&lt;HTMLDivElement&gt;)</code
+                        >
+                      </td>
+                      <td>—</td>
+                      <td>Props spread onto each visible item wrapper.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>disclosureWrapperProps</code></th>
+                      <td><code>HTMLAttributes&lt;HTMLDivElement&gt;</code></td>
+                      <td>—</td>
+                      <td>Props spread onto the disclosure wrapper.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>sizerClassName</code></th>
+                      <td><code>string</code></td>
+                      <td><code>itemClassName</code></td>
+                      <td>
+                        Class applied to hidden measurement nodes when sizing depends on matching
+                        CSS.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>emptyFallback</code></th>
+                      <td><code>React.ReactNode</code></td>
+                      <td><code>null</code></td>
+                      <td>Content rendered when <code>items</code> is empty.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>spacing</code></th>
+                      <td><code>number</code></td>
+                      <td><code>8</code></td>
+                      <td>Space between items and the disclosure.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>trimFrom</code></th>
+                      <td><code>'end' | 'start'</code></td>
+                      <td><code>'end'</code></td>
+                      <td>Which side of the list hides items first.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>disclosurePlacement</code></th>
+                      <td><code>'edge' | 'adjacent'</code></td>
+                      <td><code>'edge'</code></td>
+                      <td>
+                        Keep the disclosure at the row edge or place it next to the trimmed side.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>maxVisibleItems</code></th>
+                      <td><code>number</code></td>
+                      <td>—</td>
+                      <td>
+                        Caps how many items may be shown while the list is closed, even when more
+                        items would fit.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>reserveDisclosureSpace</code></th>
+                      <td><code>boolean</code></td>
+                      <td><code>false</code></td>
+                      <td>Reserve room for the disclosure even when everything fits.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>disclosureWidth</code></th>
+                      <td><code>number</code></td>
+                      <td>auto</td>
+                      <td>
+                        Fixed disclosure width in pixels. Useful when the control size is known.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>measureDisclosureWidth</code></th>
+                      <td><code>(hiddenCount: number) =&gt; number</code></td>
+                      <td>—</td>
+                      <td>
+                        Custom disclosure width measurement callback. Useful when a custom
+                        disclosure label changes size as the hidden count changes.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>estimateItemWidth</code></th>
+                      <td><code>number | ((item, index) =&gt; number)</code></td>
+                      <td>fallback <code>96</code></td>
+                      <td>
+                        Width estimate used in <code>estimated</code> mode or before actual
+                        measurements are available.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>measurementMode</code></th>
+                      <td><code>'actual' | 'estimated'</code></td>
+                      <td><code>'actual'</code></td>
+                      <td>Width calculation strategy.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>open</code></th>
+                      <td><code>boolean</code></td>
+                      <td>uncontrolled</td>
+                      <td>Controlled open state.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>defaultOpen</code></th>
+                      <td><code>boolean</code></td>
+                      <td><code>false</code></td>
+                      <td>Initial open state for uncontrolled usage.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>onOpenChange</code></th>
+                      <td><code>(open: boolean) =&gt; void</code></td>
+                      <td>—</td>
+                      <td>Called when open state changes.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section id="disclosure">
+              <h2>Custom disclosures</h2>
+              <p>
+                <code>renderDisclosure</code> receives the current fit state plus open-state
+                helpers. Its <code>hiddenCount</code> and <code>hiddenItems</code> describe the
+                closed overflow segment, even while the list is open.
+              </p>
+              <pre><code>type FitListDisclosureRenderArgs&lt;T&gt; = {
+  hiddenCount: number;
+  hiddenItems: T[];
+  visibleItems: T[];
+  closedVisibleItems: T[];
+  closedHiddenItems: T[];
+  isOverflowing: boolean;
+  isOpen: boolean;
+  setOpen: (open: boolean) =&gt; void;
+  toggleOpen: () =&gt; void;
+};</code></pre>
+              <aside class="docs-note">
+                <strong>Good to know</strong>
+                <p>
+                  The default button displays +N while closed and Show less while open. Opening
+                  makes all items available to the renderer; the default single-row layout still
+                  clips overflow. For a popover or menu, use a custom disclosure and render the
+                  hidden items yourself. Use <code>listProps.style</code> if you need to override
+                  the layout.
+                </p>
+              </aside>
+              <pre><code>&lt;FitList
+  items={items}
+  getItemKey={(item) =&gt; item.id}
+  renderItem={(item) =&gt; &lt;span&gt;{item.label}&lt;/span&gt;}
+  renderDisclosure={({ hiddenCount, hiddenItems }) =&gt; (
+    &lt;button onClick={() =&gt; console.log(hiddenItems)}&gt;
+      Show {hiddenCount} more
+    &lt;/button&gt;
+  )}
+/&gt;</code></pre>
+              <p>See the tags example in the <a href="../">live demo</a> for a custom popover.</p>
+            </section>
+            <section id="hook-api">
+              <h2>Hook API</h2>
+              <p>
+                Use <code>useFitList()</code> when you want the fitting calculation but need full
+                control over markup. Attach <code>containerRef</code> to the row and register your
+                item and disclosure nodes as needed.
+              </p>
+              <pre><code>import { useFitList } from "react-fit-list";
+
+const fit = useFitList({
+  items,
+  getItemKey: (item) =&gt; item.id,
+  spacing: 8,
+});</code></pre>
+              <h3>Options</h3>
+              <div class="docs-table" tabindex="0" role="region" aria-label="Option reference">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Option</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Default</th>
+                      <th scope="col">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">
+                        <code>items</code>
+                        <span class="docs-required">Required</span>
+                      </th>
+                      <td><code>readonly T[]</code></td>
+                      <td>—</td>
+                      <td>Items to measure.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        <code>getItemKey</code>
+                        <span class="docs-required">Required</span>
+                      </th>
+                      <td><code>(item, index) =&gt; React.Key</code></td>
+                      <td>—</td>
+                      <td>Returns a stable React key for each item.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>spacing</code></th>
+                      <td><code>number</code></td>
+                      <td><code>8</code></td>
+                      <td>Space between items and disclosure.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>trimFrom</code></th>
+                      <td><code>'end' | 'start'</code></td>
+                      <td><code>'end'</code></td>
+                      <td>Which side hides items first.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>maxVisibleItems</code></th>
+                      <td><code>number</code></td>
+                      <td>—</td>
+                      <td>Caps how many items may be visible while closed.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>reserveDisclosureSpace</code></th>
+                      <td><code>boolean</code></td>
+                      <td><code>false</code></td>
+                      <td>Reserve disclosure space even when all items fit.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>disclosureWidth</code></th>
+                      <td><code>number</code></td>
+                      <td>auto</td>
+                      <td>Fixed disclosure width in pixels.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>estimateItemWidth</code></th>
+                      <td><code>number | ((item, index) =&gt; number)</code></td>
+                      <td>fallback <code>96</code></td>
+                      <td>Width estimate for <code>estimated</code> mode.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>measurementMode</code></th>
+                      <td><code>'actual' | 'estimated'</code></td>
+                      <td><code>'actual'</code></td>
+                      <td>Width calculation strategy.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>open</code></th>
+                      <td><code>boolean</code></td>
+                      <td>uncontrolled</td>
+                      <td>Controlled open state.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>defaultOpen</code></th>
+                      <td><code>boolean</code></td>
+                      <td><code>false</code></td>
+                      <td>Initial open state.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>onOpenChange</code></th>
+                      <td><code>(open: boolean) =&gt; void</code></td>
+                      <td>—</td>
+                      <td>Called whenever open state changes.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>measureDisclosureWidth</code></th>
+                      <td><code>(hiddenCount: number) =&gt; number</code></td>
+                      <td>—</td>
+                      <td>Custom disclosure width measurement callback.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <h3>Return value</h3>
+              <div class="docs-table" tabindex="0" role="region" aria-label="Field reference">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row"><code>containerRef</code></th>
+                      <td><code>RefObject&lt;HTMLDivElement | null&gt;</code></td>
+                      <td>Attach to the outer container.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>registerItem</code></th>
+                      <td><code>(key) =&gt; (node) =&gt; void</code></td>
+                      <td>Registers visible item nodes for measurement.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>registerMeasureItem</code></th>
+                      <td><code>(key) =&gt; (node) =&gt; void</code></td>
+                      <td>Registers hidden measurement nodes.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>registerDisclosure</code></th>
+                      <td><code>(node) =&gt; void</code></td>
+                      <td>Registers the disclosure node.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>visibleItems</code></th>
+                      <td><code>T[]</code></td>
+                      <td>
+                        Items currently visible in the rendered row. When open, this contains all
+                        items.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>hiddenItems</code></th>
+                      <td><code>T[]</code></td>
+                      <td>Items currently hidden in the rendered row. When open, this is empty.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>hiddenCount</code></th>
+                      <td><code>number</code></td>
+                      <td>
+                        Number of currently hidden rendered items. When open, this is
+                        <code>0</code>.
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>closedVisibleItems</code></th>
+                      <td><code>T[]</code></td>
+                      <td>Items that fit while the list is closed.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>closedHiddenItems</code></th>
+                      <td><code>T[]</code></td>
+                      <td>Items that overflow while the list is closed.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>closedHiddenCount</code></th>
+                      <td><code>number</code></td>
+                      <td>Number of items that overflow while the list is closed.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>isOverflowing</code></th>
+                      <td><code>boolean</code></td>
+                      <td>Whether the closed list has overflow items.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>isOpen</code></th>
+                      <td><code>boolean</code></td>
+                      <td>Whether the list is open.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>setOpen</code></th>
+                      <td><code>(open: boolean) =&gt; void</code></td>
+                      <td>Sets open state directly.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>toggleOpen</code></th>
+                      <td><code>() =&gt; void</code></td>
+                      <td>Toggles open state.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><code>recompute</code></th>
+                      <td><code>() =&gt; void</code></td>
+                      <td>Re-runs the fit calculation immediately using current measurements.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section id="measurement">
+              <h2>Measurement modes</h2>
+              <div class="docs-choice-grid measurement-grid">
+                <div class="docs-choice">
+                  <span class="docs-eyebrow">Default</span>
+                  <strong><code>actual</code></strong>
+                  <p>
+                    Use <code>measurementMode="actual"</code> when widths depend on text, fonts, or
+                    CSS. The component renders a visually hidden measurement tree. Keep
+                    <code>renderItem</code> deterministic and use <code>sizerClassName</code> when
+                    item sizing depends on CSS not already applied through
+                    <code>itemClassName</code>.
+                  </p>
+                </div>
+                <div class="docs-choice">
+                  <span class="docs-eyebrow">Known widths</span>
+                  <strong><code>estimated</code></strong>
+                  <p>
+                    Use <code>measurementMode="estimated"</code> when you know roughly how wide
+                    items are and prefer to calculate using estimates. The fit calculation uses
+                    prefix sums internally and scales linearly with the number of items.
+                  </p>
+                </div>
+              </div>
+              <pre><code>&lt;FitList
+  items={items}
+  getItemKey={(item) =&gt; item.id}
+  renderItem={(item) =&gt; &lt;span&gt;{item.label}&lt;/span&gt;}
+  measurementMode="estimated"
+  estimateItemWidth={(item) =&gt; item.label.length * 8 + 24}
+/&gt;</code></pre>
+              <aside class="docs-note">
+                <strong>Custom widths</strong>
+                <p>
+                  If a custom disclosure has a fixed size, set <code>disclosureWidth</code>. Use
+                  <code>measureDisclosureWidth</code> for a count-dependent width. Negative
+                  <code>spacing</code> values are clamped to zero.
+                </p>
+              </aside>
+            </section>
+            <section id="accessibility">
+              <h2>Accessibility</h2>
+              <p>
+                FitList does not force list semantics. Add appropriate roles, labels and attributes
+                through the pass-through props. The default disclosure uses a button with
+                <code>aria-expanded</code> and an accessible label.
+              </p>
+              <pre><code>&lt;FitList
+  items={items}
+  getItemKey={(item) =&gt; item.id}
+  renderItem={(item) =&gt; &lt;span&gt;{item.label}&lt;/span&gt;}
+  rootProps={{ role: "list", "aria-label": "Selected filters" }}
+  itemProps={{ role: "listitem" }}
+/&gt;</code></pre>
+            </section>
+            <section id="ssr">
+              <h2>SSR and hydration</h2>
+              <p>
+                On the server, react-fit-list renders from the data you provide. It measures the
+                container after hydration in the browser. Estimated mode uses the supplied item
+                widths once the container can be measured; it does not determine the server-side
+                container width.
+              </p>
+            </section>
+            <section id="development">
+              <h2>Development</h2>
+              <p>
+                Use the Node.js version in <code>.nvmrc</code> and the pnpm version in
+                <code>package.json</code>. Install dependencies from the repository root; the
+                example and documentation are part of the same workspace.
+              </p>
+              <pre><code>nvm use
+pnpm install
+pnpm dev:example</code></pre>
+              <h3>Validate changes</h3>
+              <p>Run lint, type, format, unused-code and unit test checks.</p>
+              <pre><code>pnpm check</code></pre>
+              <p>Also build and validate the package, and build the example site.</p>
+              <pre><code>pnpm check:build</code></pre>
+              <h3>Formatting and lint fixes</h3>
+              <pre><code>pnpm format
+pnpm lint:fix</code></pre>
+            </section>
+          </article>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="../src/docs.tsx"></script>
+  </body>
+</html>

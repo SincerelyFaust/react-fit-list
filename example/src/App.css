@@ -114,19 +114,9 @@ h2 {
   color: #64748b;
 }
 
-.frame-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: #111827;
+.showcase-title {
+  font-size: 1.1rem;
   font-weight: 700;
-}
-
-.width-value {
-  font-size: 0.95rem;
-  color: #64748b;
-  font-weight: 600;
 }
 
 .mobile-width-control {

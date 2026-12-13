@@ -5,8 +5,7 @@ import type { FitListDisclosureRenderArgs } from "react-fit-list";
 
 import "./App.css";
 
-import { FaGithub } from "react-icons/fa";
-import { SiNpm } from "react-icons/si";
+import { ProjectLinks } from "./ProjectLinks";
 
 type Item = {
   id: number;
@@ -73,8 +72,6 @@ const filters: Filter[] = [
   { id: 5, label: "This week" },
 ];
 
-const githubUrl = "https://github.com/SincerelyFaust/react-fit-list?tab=readme-ov-file";
-const npmUrl = "https://www.npmjs.com/package/react-fit-list";
 const DESKTOP_FRAME_WIDTH = 520;
 const MOBILE_FRAME_MIN_WIDTH = 260;
 
@@ -83,7 +80,7 @@ function Tag({ children }: { children: React.ReactNode }) {
 }
 
 function App() {
-  const [frameWidth, setFrameWidth] = useState(420);
+  const frameWidthRef = useRef(420);
   const [mobileFrameWidth, setMobileFrameWidth] = useState(DESKTOP_FRAME_WIDTH);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [popover, setPopover] = useState<PopoverState | null>(null);
@@ -115,13 +112,10 @@ function App() {
     const updateWidth = () => {
       const nextWidth = Math.round(frame.getBoundingClientRect().width);
 
-      setFrameWidth((currentWidth) => {
-        if (currentWidth !== nextWidth) {
-          setPopover(null);
-        }
-
-        return nextWidth;
-      });
+      if (frameWidthRef.current !== nextWidth) {
+        frameWidthRef.current = nextWidth;
+        setPopover(null);
+      }
     };
 
     updateWidth();
@@ -281,28 +275,16 @@ function App() {
             </p>
           </div>
 
-          <div className="hero-actions" aria-label="Project links">
-            <a className="link-pill" href={npmUrl} target="_blank" rel="noreferrer">
-              <SiNpm />
-              <span>NPM</span>
-            </a>
-            <a className="link-pill" href={githubUrl} target="_blank" rel="noreferrer">
-              <FaGithub />
-              <span>GitHub</span>
-            </a>
-          </div>
+          <ProjectLinks page="demo" />
         </section>
 
         <section className="panel showcase-panel">
           <div className="panel-header">
-            <div className="frame-meta">
-              <span>Responsive list showcase</span>
-              <span className="width-value">{frameWidth}px</span>
-            </div>
+            <h2 className="showcase-title">Try the component</h2>
             <p className="panel-description">
               {isMobileViewport
-                ? "Use the slider to preview the same UIs at different widths."
-                : "Drag the resize handle to see every pattern respond to the same available width."}
+                ? "Move the slider to test how the list fits and when the overflow button appears."
+                : "Drag the resize handle to test how the list fits and when the overflow button appears."}
             </p>
           </div>
 

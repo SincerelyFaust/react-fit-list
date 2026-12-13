@@ -6,6 +6,14 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   base: "/react-fit-list/",
+  build: {
+    rolldownOptions: {
+      input: {
+        demo: fileURLToPath(new URL("./index.html", import.meta.url)),
+        docs: fileURLToPath(new URL("./docs/index.html", import.meta.url)),
+      },
+    },
+  },
   resolve: {
     alias: {
       "react-fit-list": fileURLToPath(new URL("../src/index.ts", import.meta.url)),

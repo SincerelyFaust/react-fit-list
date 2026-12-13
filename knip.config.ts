@@ -8,7 +8,7 @@ const config: KnipConfig = {
       includeEntryExports: false,
     },
     example: {
-      entry: ["src/main.tsx"],
+      entry: ["src/main.tsx", "src/docs.tsx"],
       project: ["src/**/*.{ts,tsx}", "*.ts"],
     },
   },
