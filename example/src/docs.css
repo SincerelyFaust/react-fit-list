@@ -153,6 +153,7 @@
 }
 
 /* Shared documentation components */
+
 .docs-page .content {
   max-width: 1120px;
 }
@@ -390,6 +391,8 @@
   white-space: nowrap;
 }
 
+/* Responsive documentation layout */
+
 @media (max-width: 720px) {
   .docs-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -397,8 +400,11 @@
   }
 
   .docs-toc {
+    --toc-gutter: 20px;
+
     top: 0;
     z-index: 10;
+    margin-inline: calc(-1 * var(--toc-gutter));
     background: #f8fafc;
   }
 
@@ -407,7 +413,7 @@
     align-items: center;
     gap: 10px;
     min-height: 48px;
-    padding: 8px 0;
+    padding: 8px var(--toc-gutter);
     border-block: 1px solid #e2e8f0;
     color: #334155;
     font-size: 0.85rem;
@@ -444,11 +450,10 @@
   .docs-toc[open] .docs-nav {
     position: absolute;
     inset: 100% 0 auto;
+    gap: 4px;
     max-height: min(60vh, 360px);
-    padding: 8px;
-    border: 1px solid #e2e8f0;
-    border-top: 0;
-    border-radius: 0 0 12px 12px;
+    padding: 8px var(--toc-gutter);
+    border-bottom: 1px solid #e2e8f0;
     background: #ffffff;
     box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
   }
@@ -457,12 +462,22 @@
     display: none;
   }
 
+  .docs-nav a {
+    padding: 6px 4px;
+  }
+
   .docs-content section {
     scroll-margin-top: 68px;
   }
 
   .docs-choice-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .docs-toc {
+    --toc-gutter: 16px;
   }
 }
 
