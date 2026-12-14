@@ -125,6 +125,23 @@ describe("FitList", () => {
     expect(container.firstElementChild?.textContent).toBe("AB+2");
   });
 
+  it("renders only the disclosure when padding leaves too little room for items", () => {
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        disclosureWidth={40}
+        rootProps={{ style: { paddingLeft: 100, paddingRight: 100 } }}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("+4");
+    expect(screen.getByRole("button", { name: "Show 4 more items" })).toBeTruthy();
+  });
+
   it("keeps the disclosure available after opening so the list can close again", () => {
     render(
       <FitList

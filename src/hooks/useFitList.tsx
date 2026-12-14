@@ -78,11 +78,16 @@ export function useFitList<T>({
       return;
     }
 
-    const containerWidth = container.clientWidth;
-    if (!containerWidth) {
+    const clientWidth = container.clientWidth;
+    if (!clientWidth) {
       setVisibleCount(items.length);
       return;
     }
+
+    const style = container.ownerDocument.defaultView?.getComputedStyle(container);
+    const horizontalPadding =
+      (parseFloat(style?.paddingLeft ?? "") || 0) + (parseFloat(style?.paddingRight ?? "") || 0);
+    const containerWidth = Math.max(0, clientWidth - horizontalPadding);
 
     const keys = items.map(getItemKey);
     const itemWidths = items.map((item, index) => {
@@ -102,7 +107,8 @@ export function useFitList<T>({
         ? Math.max(0, Math.floor(maxVisibleItems))
         : items.length,
     );
-    let nextVisible = largestAllowedCount;
+    // If even the disclosure cannot fit, keep all items in the overflow.
+    let nextVisible = 0;
 
     const prefixWidths = [0];
     for (const width of itemWidths) {
@@ -187,13 +193,14 @@ export function useFitList<T>({
 
   useIsoLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer =
+      container && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(requestRecompute)
+        : null;
 
-    const observer = new ResizeObserver(requestRecompute);
-
-    observer.observe(container);
+    if (container && observer) observer.observe(container);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
