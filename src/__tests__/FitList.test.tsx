@@ -1,9 +1,10 @@
 import React from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FitList } from "../components/FitList";
+import type { DisclosurePlacement } from "../types";
 
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
@@ -23,6 +24,10 @@ afterAll(() => {
   }
 
   Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("FitList", () => {
@@ -141,6 +146,68 @@ describe("FitList", () => {
     expect(container.firstElementChild?.textContent).toBe("+4");
     expect(screen.getByRole("button", { name: "Show 4 more items" })).toBeTruthy();
   });
+
+  it("measures the default disclosure using a button with the same class", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains("disclosure")) {
+        return this instanceof HTMLButtonElement ? 50 : 30;
+      }
+      return 0;
+    });
+
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        disclosureClassName="disclosure"
+      />,
+    );
+
+    // Two items, two 8px gaps and a 50px button need 226px, not 206px.
+    expect(container.firstElementChild?.textContent).toBe("A+3");
+    const buttons = container.querySelectorAll("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1].className).toBe("disclosure");
+    expect(buttons[1].tabIndex).toBe(-1);
+    expect(buttons[1].closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  const disclosurePlacements: DisclosurePlacement[] = ["edge", "adjacent"];
+
+  it.each(disclosurePlacements)(
+    "removes the empty-list gap with %s placement and restores it when opened",
+    (disclosurePlacement) => {
+      const { container } = render(
+        <FitList
+          items={["A", "B", "C", "D"]}
+          getItemKey={(item) => item}
+          renderItem={(item) => <span>{item}</span>}
+          measurementMode="estimated"
+          estimateItemWidth={80}
+          disclosureWidth={40}
+          disclosurePlacement={disclosurePlacement}
+          maxVisibleItems={0}
+        />,
+      );
+
+      const root = container.firstElementChild;
+      expect(root).toBeInstanceOf(HTMLElement);
+      if (!(root instanceof HTMLElement)) throw new Error("Missing FitList root");
+      expect(root.children).toHaveLength(2);
+      expect(root.style.gap).toBe("0px");
+      expect(root.textContent).toBe("+4");
+
+      fireEvent.click(screen.getByRole("button", { name: "Show 4 more items" }));
+      expect(root.style.gap).toBe("8px");
+      expect(root.textContent).toBe("ABCDShow less");
+    },
+  );
 
   it("keeps the disclosure available after opening so the list can close again", () => {
     render(

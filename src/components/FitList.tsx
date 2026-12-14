@@ -66,7 +66,7 @@ export function FitList<T>({
   onOpenChange,
   measureDisclosureWidth: measureCustomDisclosureWidth,
 }: FitListProps<T>) {
-  const disclosureMeasureRef = React.useRef<HTMLSpanElement | null>(null);
+  const disclosureMeasureRef = React.useRef<HTMLButtonElement | null>(null);
   const isDefaultDisclosureRenderer = renderDisclosure === defaultDisclosure;
   const normalizedSpacing =
     typeof spacing === "number" && Number.isFinite(spacing) ? Math.max(0, spacing) : 8;
@@ -88,7 +88,7 @@ export function FitList<T>({
       if (!node) return 44;
 
       // The default disclosure label changes width with the hidden count, so we
-      // temporarily update this dedicated hidden text node. This avoids mutating
+      // temporarily update the hidden measurement button instead of mutating
       // the visible React-rendered button markup.
       if (isDefaultDisclosureRenderer) {
         node.textContent = `+${hiddenCount}`;
@@ -245,7 +245,8 @@ export function FitList<T>({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: normalizedSpacing,
+          // An empty items wrapper still participates in the flex gap.
+          gap: visibleEntries.length === 0 && shouldRenderDisclosure ? 0 : normalizedSpacing,
           minWidth: 0,
           whiteSpace: "nowrap",
           ...rootProps?.style,
@@ -290,13 +291,16 @@ export function FitList<T>({
           })}
 
           {shouldRenderMeasuredDisclosure ? (
-            <span
+            <button
               ref={disclosureMeasureRef}
+              type="button"
+              tabIndex={-1}
+              aria-expanded={false}
               className={disclosureClassName}
-              style={{ display: "inline-flex", whiteSpace: "nowrap" }}
+              style={{ flex: "0 0 auto" }}
             >
               +{Math.max(0, closedHiddenCount)}
-            </span>
+            </button>
           ) : null}
         </div>
       </div>
