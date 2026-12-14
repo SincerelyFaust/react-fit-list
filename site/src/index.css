@@ -1,4 +1,72 @@
 :root {
+  color-scheme: light;
+  --heading: #0f172a;
+  --button-text: #111827;
+  --text: #334155;
+  --muted: #475569;
+  --subtle-text: #64748b;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-active: #f1f5f9;
+  --surface-hover: #eef2f7;
+  --border: #e2e8f0;
+  --border-subtle: #e5e7eb;
+  --border-strong: #cbd5e1;
+  --border-control: #d1d5db;
+  --border-accent: #94a3b8;
+  --tag-border: #dbe4ff;
+  --tag-bg: #eef2ff;
+  --tag-text: #3730a3;
+  --avatar-bg: #e0f2fe;
+  --avatar-text: #075985;
+  --filter-border: #c7d2fe;
+  --filter-bg: #f5f3ff;
+  --filter-text: #5b21b6;
+  --pill-bg: rgba(255, 255, 255, 0.9);
+  --panel-bg: rgba(255, 255, 255, 0.88);
+  --row-bg: rgba(255, 255, 255, 0.78);
+  --shadow-pill: rgba(15, 23, 42, 0.05);
+  --shadow-hover: rgba(15, 23, 42, 0.08);
+  --shadow-panel: rgba(15, 23, 42, 0.06);
+  --shadow-row: rgba(15, 23, 42, 0.04);
+  --shadow-popover: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --heading: #f1f5f9;
+  --button-text: #e2e8f0;
+  --text: #cbd5e1;
+  --muted: #a8b5c8;
+  --subtle-text: #94a3b8;
+  --surface: #171e2b;
+  --surface-subtle: #111827;
+  --surface-active: #253244;
+  --surface-hover: #2b3749;
+  --border: #344155;
+  --border-subtle: #2d394b;
+  --border-strong: #526177;
+  --border-control: #48566b;
+  --border-accent: #64748b;
+  --tag-border: #3c4774;
+  --tag-bg: #292d4d;
+  --tag-text: #c7caff;
+  --avatar-bg: #15364a;
+  --avatar-text: #a5d9fa;
+  --filter-border: #4b3d72;
+  --filter-bg: #302541;
+  --filter-text: #ddc5ff;
+  --pill-bg: rgba(23, 30, 43, 0.9);
+  --panel-bg: rgba(23, 30, 43, 0.88);
+  --row-bg: rgba(23, 30, 43, 0.78);
+  --shadow-pill: rgba(0, 0, 0, 0.16);
+  --shadow-hover: rgba(0, 0, 0, 0.24);
+  --shadow-panel: rgba(0, 0, 0, 0.22);
+  --shadow-row: rgba(0, 0, 0, 0.12);
+  --shadow-popover: rgba(0, 0, 0, 0.4);
+}
+
+:root {
   font-family:
     Inter,
     system-ui,
@@ -8,8 +76,8 @@
     sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #0f172a;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  color: var(--heading);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-subtle) 100%);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -42,7 +110,7 @@ input {
 code {
   padding: 0.12rem 0.4rem;
   border-radius: 6px;
-  background: #eef2f7;
+  background: var(--surface-hover);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9em;
 }

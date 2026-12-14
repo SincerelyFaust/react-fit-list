@@ -6,6 +6,7 @@ import type { FitListDisclosureRenderArgs } from "react-fit-list";
 import "./App.css";
 
 import { ProjectLinks } from "./ProjectLinks";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 type Item = {
   id: number;
@@ -148,7 +149,7 @@ function App() {
     if (!popover) return;
 
     const onPointerDown = (event: MouseEvent) => {
-      if (!frameShellRef.current?.contains(event.target as Node)) {
+      if (event.target instanceof Node && !frameShellRef.current?.contains(event.target)) {
         setPopover(null);
       }
     };
@@ -264,6 +265,10 @@ function App() {
   return (
     <main className="page">
       <div className="content">
+        <div className="theme-toolbar">
+          <ThemeSwitcher />
+        </div>
+
         <section className="hero">
           <div className="hero-copy">
             <h1>

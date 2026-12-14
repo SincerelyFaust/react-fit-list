@@ -4,7 +4,26 @@ import "prismjs/components/prism-typescript.js";
 import "prismjs/components/prism-jsx.js";
 import "prismjs/components/prism-tsx.js";
 import "prismjs/components/prism-bash.js";
-import "prismjs/themes/prism-coy.css";
+
+import lightSyntaxTheme from "prismjs/themes/prism-coy.css?inline";
+import darkSyntaxTheme from "prismjs/themes/prism-tomorrow.css?inline";
+
+import { getResolvedTheme, subscribeTheme } from "./theme";
+
+const lightSyntaxStyle = document.createElement("style");
+const darkSyntaxStyle = document.createElement("style");
+lightSyntaxStyle.textContent = lightSyntaxTheme;
+darkSyntaxStyle.textContent = darkSyntaxTheme;
+
+function syncSyntaxTheme() {
+  const dark = getResolvedTheme() === "dark";
+  lightSyntaxStyle.media = dark ? "not all" : "all";
+  darkSyntaxStyle.media = dark ? "all" : "not all";
+}
+
+syncSyntaxTheme();
+document.head.append(lightSyntaxStyle, darkSyntaxStyle);
+subscribeTheme(syncSyntaxTheme);
 
 function highlightCode(code: HTMLElement, language: "bash" | "typescript" | "tsx") {
   code.innerHTML = Prism.highlight(code.textContent ?? "", Prism.languages[language], language);

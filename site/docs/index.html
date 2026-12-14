@@ -2,6 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (() => {
+        let preference = "system";
+        try {
+          const saved = localStorage.getItem("react-fit-list-theme");
+          if (saved === "light" || saved === "dark") preference = saved;
+        } catch {
+          // Storage may be unavailable in private or restricted contexts.
+        }
+        document.documentElement.dataset.themePreference = preference;
+        document.documentElement.dataset.theme =
+          preference === "system"
+            ? matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light"
+            : preference;
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
@@ -16,6 +34,7 @@
   <body>
     <main class="page docs-page">
       <div class="content">
+        <div class="theme-toolbar" id="theme-switcher"></div>
         <header class="hero">
           <div class="hero-copy">
             <h1 class="package-name">Documentation</h1>
@@ -436,7 +455,7 @@ export function Example() {
                 Unlike these closed-state fields, <code>visibleItems</code> includes all items when
                 open.
               </p>
-              <pre><code>import { useId } from "react";
+              <pre><code>import { type CSSProperties, useId } from "react";
 
 import { useFitList } from "react-fit-list";
 
@@ -448,13 +467,13 @@ const items = [
 ];
 
 const getItemKey = (item: (typeof items)[number]) =&gt; item.id;
-const itemStyle = {
+const itemStyle: CSSProperties = {
   flex: "0 0 auto",
   whiteSpace: "nowrap",
   padding: "4px 10px",
   border: "1px solid #d0d7de",
   borderRadius: 999,
-} as const;
+};
 
 export function HeadlessExample() {
   const overflowId = useId();
