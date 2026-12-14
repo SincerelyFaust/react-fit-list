@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { useFitList } from "../hooks/useFitList";
@@ -350,7 +350,11 @@ describe("useFitList", () => {
       }),
     );
     const container = createContainer(220);
-    container.style.padding = "40px 10px 40px 14px";
+    render(null, { container: document.body.appendChild(container) });
+    container.style.paddingTop = "40px";
+    container.style.paddingRight = "10px";
+    container.style.paddingBottom = "40px";
+    container.style.paddingLeft = "14px";
 
     act(() => {
       result.current.containerRef.current = container;
@@ -377,7 +381,9 @@ describe("useFitList", () => {
       }),
     );
     const container = createContainer(20);
-    container.style.padding = "0 10px";
+    render(null, { container: document.body.appendChild(container) });
+    container.style.paddingLeft = "10px";
+    container.style.paddingRight = "10px";
 
     act(() => {
       result.current.containerRef.current = container;
