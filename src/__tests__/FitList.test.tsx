@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FitList } from "../components/FitList";
-import type { DisclosurePlacement } from "../types";
+import type { DisclosurePlacement, FitListProps } from "../types";
 
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
@@ -251,6 +251,124 @@ describe("FitList", () => {
     expect(screen.getByTitle("fit-list-items")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByTitle("fit-list-disclosure")).toBeTruthy();
+  });
+
+  it("includes itemProps sizing styles and classes when measuring actual items", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("item") && this.classList.contains("sized")
+        ? parseFloat(this.style.width) || 0
+        : 0;
+    });
+
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        itemClassName="item"
+        itemProps={(item, index) => ({
+          className: `sized item-${index}`,
+          style: { width: 80 },
+          id: `item-${item}`,
+          role: "listitem",
+        })}
+        disclosureWidth={40}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("AB+2");
+    const measurementItems = Array.from(container.querySelectorAll("span")).filter((node) =>
+      node.classList.contains("item"),
+    );
+    expect(measurementItems).toHaveLength(4);
+    measurementItems.forEach((node, index) => {
+      expect(node.classList.contains(`item-${index}`)).toBe(true);
+      expect(node.style.width).toBe("80px");
+      expect(node.hasAttribute("id")).toBe(false);
+      expect(node.hasAttribute("role")).toBe(false);
+    });
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(container.querySelectorAll('[id="item-A"]')).toHaveLength(1);
+  });
+
+  it("keeps sizerClassName as an explicit measurement class override", () => {
+    const { container } = render(
+      <FitList
+        items={["A", "B"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        itemClassName="item"
+        sizerClassName="sizer"
+        itemProps={{ className: "sized", style: { paddingLeft: 12 } }}
+        disclosureWidth={40}
+      />,
+    );
+
+    const measurementItems = Array.from(container.querySelectorAll("span")).filter((node) =>
+      node.classList.contains("sizer"),
+    );
+    expect(measurementItems).toHaveLength(2);
+    measurementItems.forEach((node) => {
+      expect(node.className).toBe("sizer");
+      expect(node.style.paddingLeft).toBe("12px");
+    });
+  });
+
+  it("reserves the specified fixed width without mounting a custom disclosure", () => {
+    const props: FitListProps<string> = {
+      items: ["A", "B"],
+      getItemKey: (item) => item,
+      renderItem: (item) => <span>{item}</span>,
+      renderDisclosure: ({ hiddenCount }) => <button type="button">More {hiddenCount}</button>,
+      measurementMode: "estimated",
+      estimateItemWidth: 60,
+      reserveDisclosureSpace: true,
+      disclosureWidth: 70,
+      disclosureWrapperProps: { title: "reserved" },
+    };
+    const { container, rerender } = render(<FitList {...props} />);
+
+    const wrapper = screen.getByTitle("reserved");
+    expect(wrapper.style.width).toBe("70px");
+    expect(wrapper.style.boxSizing).toBe("border-box");
+    expect(wrapper.style.visibility).toBe("hidden");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(container.firstElementChild?.textContent).toBe("AB+0");
+
+    rerender(<FitList {...props} items={["A", "B", "C", "D"]} />);
+
+    expect(wrapper.style.width).toBe("");
+    expect(wrapper.style.visibility).toBe("visible");
+    expect(screen.getByRole("button", { name: "More 2" })).toBeTruthy();
+  });
+
+  it("uses the default disclosure button styles for automatically reserved space", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this instanceof HTMLButtonElement && this.classList.contains("disclosure") ? 50 : 0;
+    });
+
+    const { container } = render(
+      <FitList
+        items={["A", "B"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        measurementMode="estimated"
+        estimateItemWidth={60}
+        reserveDisclosureSpace
+        disclosureClassName="disclosure"
+      />,
+    );
+
+    const placeholder = container.firstElementChild?.querySelector("button");
+    expect(placeholder?.textContent).toBe("+0");
+    expect(placeholder?.className).toBe("disclosure");
+    expect(placeholder?.tabIndex).toBe(-1);
+    expect(placeholder?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("uses a custom disclosure width measurement callback", () => {

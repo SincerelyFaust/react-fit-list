@@ -180,6 +180,17 @@ export function FitList<T>({
   const shouldPlaceDisclosureBeforeItems = isAdjacentDisclosure && trimFrom === "start";
   const shouldRenderDisclosure = isOverflowing || reserveDisclosureSpace;
 
+  const reservedDisclosureWidth =
+    !isOverflowing && typeof disclosureWidth === "number"
+      ? Number.isFinite(disclosureWidth)
+        ? Math.max(0, disclosureWidth)
+        : 0
+      : undefined;
+  const shouldRenderDefaultPlaceholder =
+    isDefaultDisclosureRenderer &&
+    reservedDisclosureWidth === undefined &&
+    !measureCustomDisclosureWidth;
+
   const disclosureNode = shouldRenderDisclosure ? (
     <div
       {...disclosureWrapperProps}
@@ -190,12 +201,35 @@ export function FitList<T>({
         flex: "0 0 auto",
         whiteSpace: "nowrap",
         display: "block",
+        ...(reservedDisclosureWidth !== undefined
+          ? { width: reservedDisclosureWidth, boxSizing: "border-box" }
+          : {}),
         ...disclosureWrapperProps?.style,
       }}
     >
-      {isOverflowing ? disclosureControl : <span aria-hidden="true">+0</span>}
+      {isOverflowing ? (
+        disclosureControl
+      ) : shouldRenderDefaultPlaceholder ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          aria-expanded={false}
+          className={disclosureClassName}
+        >
+          +0
+        </button>
+      ) : (
+        <span aria-hidden="true">+0</span>
+      )}
     </div>
   ) : null;
+
+  const resolveItemProps = (item: T, index: number) =>
+    typeof itemProps === "function" ? itemProps(item, index) : itemProps;
+  // Resolve each item's props once in actual mode so its sizing styles can be
+  // shared with the measurement tree, including items currently hidden.
+  const measuredItemProps = measurementMode === "actual" ? items.map(resolveItemProps) : undefined;
 
   const itemsNode = (
     <div
@@ -213,8 +247,9 @@ export function FitList<T>({
     >
       {visibleEntries.map(({ item, index }) => {
         const key = getItemKey(item, index);
-        const resolvedItemProps =
-          typeof itemProps === "function" ? itemProps(item, index) : itemProps;
+        const resolvedItemProps = measuredItemProps
+          ? measuredItemProps[index]
+          : resolveItemProps(item, index);
 
         return (
           <div
@@ -275,15 +310,25 @@ export function FitList<T>({
         <div style={{ display: "flex", alignItems: "center", gap: normalizedSpacing }}>
           {items.map((item, index) => {
             const key = getItemKey(item, index);
+            const resolvedItemProps = measuredItemProps?.[index];
             return (
               <span
                 key={`measure:${String(key)}`}
                 ref={registerMeasureItem(key)}
-                className={sizerClassName ?? itemClassName}
-                style={{
-                  display: "inline-flex",
-                  whiteSpace: "nowrap",
-                }}
+                className={
+                  sizerClassName ?? mergeClassNames(itemClassName, resolvedItemProps?.className)
+                }
+                style={
+                  measurementMode === "actual"
+                    ? {
+                        minWidth: 0,
+                        flex: "0 0 auto",
+                        whiteSpace: "nowrap",
+                        ...resolvedItemProps?.style,
+                        visibility: "hidden",
+                      }
+                    : { display: "inline-flex", whiteSpace: "nowrap" }
+                }
               >
                 {renderItem(item, index)}
               </span>

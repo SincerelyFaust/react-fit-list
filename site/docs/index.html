@@ -285,7 +285,11 @@ export function Example() {
                         >
                       </td>
                       <td>—</td>
-                      <td>Props spread onto each visible item wrapper.</td>
+                      <td>
+                        Props spread onto each visible item wrapper. In actual mode, classes and
+                        styles are also used for measurement; callbacks are evaluated for all items,
+                        including hidden ones.
+                      </td>
                     </tr>
                     <tr>
                       <th scope="row"><code>disclosureWrapperProps</code></th>
@@ -296,10 +300,11 @@ export function Example() {
                     <tr>
                       <th scope="row"><code>sizerClassName</code></th>
                       <td><code>string</code></td>
-                      <td><code>itemClassName</code></td>
+                      <td>Item classes</td>
                       <td>
-                        Class applied to hidden measurement nodes when sizing depends on matching
-                        CSS.
+                        Overrides the classes on hidden measurement nodes. In actual mode, the
+                        default combines <code>itemClassName</code> and the class from
+                        <code>itemProps</code>.
                       </td>
                     </tr>
                     <tr>
@@ -341,7 +346,11 @@ export function Example() {
                       <th scope="row"><code>reserveDisclosureSpace</code></th>
                       <td><code>boolean</code></td>
                       <td><code>false</code></td>
-                      <td>Reserve room for the disclosure even when everything fits.</td>
+                      <td>
+                        Reserve room for the disclosure even when everything fits. A fixed
+                        <code>disclosureWidth</code> sets the reserved wrapper width; otherwise the
+                        built-in disclosure uses a hidden button for automatic sizing.
+                      </td>
                     </tr>
                     <tr>
                       <th scope="row"><code>disclosureWidth</code></th>

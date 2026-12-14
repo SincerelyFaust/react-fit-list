@@ -163,15 +163,18 @@ export type FitListProps<T> = {
   rootProps?: React.HTMLAttributes<HTMLDivElement>;
   /** Props spread onto the visible-items wrapper. */
   listProps?: React.HTMLAttributes<HTMLDivElement>;
-  /** Props spread onto each visible item wrapper. */
+  /**
+   * Props spread onto each visible item wrapper. In actual mode, className and
+   * style also contribute to measurement; callbacks are evaluated for every item.
+   */
   itemProps?:
     | React.HTMLAttributes<HTMLDivElement>
     | ((item: T, index: number) => React.HTMLAttributes<HTMLDivElement>);
   /** Props spread onto the disclosure wrapper. */
   disclosureWrapperProps?: React.HTMLAttributes<HTMLDivElement>;
   /**
-   * Class applied to hidden measurement nodes. Use this when item sizing depends
-   * on CSS classes and must match the rendered item styles.
+   * Overrides the classes applied to hidden measurement nodes. In actual mode,
+   * the default combines itemClassName and the className from itemProps.
    */
   sizerClassName?: string;
   /** Content rendered when `items` is empty. Defaults to `null`. */
