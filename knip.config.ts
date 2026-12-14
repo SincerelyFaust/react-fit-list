@@ -7,7 +7,7 @@ const config: KnipConfig = {
       project: ["src/**/*.{ts,tsx}", "*.{ts,mjs}"],
       includeEntryExports: false,
     },
-    example: {
+    site: {
       entry: ["src/main.tsx", "src/docs.tsx"],
       project: ["src/**/*.{ts,tsx}", "*.ts"],
     },

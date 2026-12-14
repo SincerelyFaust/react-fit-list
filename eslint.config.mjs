@@ -30,17 +30,17 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.{ts,tsx}", "example/src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "site/src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    files: ["example/src/**/*.{ts,tsx}"],
+    files: ["site/src/**/*.{ts,tsx}"],
     extends: [reactRefresh.configs.vite()],
   },
   {
-    files: ["*.{ts,mts,mjs}", "example/*.ts"],
+    files: ["*.{ts,mts,mjs}", "site/*.ts"],
     languageOptions: { globals: globals.node },
   },
 ]);

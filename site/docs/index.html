@@ -805,16 +805,16 @@ export function HeadlessExample() {
               <h2>Development</h2>
               <p>
                 Use the Node.js version in <code>.nvmrc</code> and the pnpm version in
-                <code>package.json</code>. Install dependencies from the repository root; the
-                example and documentation are part of the same workspace.
+                <code>package.json</code>. Install dependencies from the repository root; the demo
+                and documentation are part of the same workspace.
               </p>
               <pre><code>nvm use
 pnpm install
-pnpm dev:example</code></pre>
+pnpm dev:site</code></pre>
               <h3>Validate changes</h3>
               <p>Run lint, type, format, unused-code and unit test checks.</p>
               <pre><code>pnpm check</code></pre>
-              <p>Also build and validate the package, and build the example site.</p>
+              <p>Also build and validate the package, and build the site.</p>
               <pre><code>pnpm check:build</code></pre>
               <h3>Formatting and lint fixes</h3>
               <pre><code>pnpm format

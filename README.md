@@ -60,10 +60,10 @@ Use the Node.js version in `.nvmrc` and the pnpm version in `package.json`.
 ```bash
 nvm use
 pnpm install
-pnpm dev:example
+pnpm dev:site
 ```
 
-Run `pnpm check:build` to validate and build the library and example site.
+Run `pnpm check:build` to validate and build the library and site.
 
 See the [development guide](https://sincerelyfaust.github.io/react-fit-list/docs/#development) for more commands.
 
