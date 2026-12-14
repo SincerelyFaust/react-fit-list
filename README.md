@@ -5,6 +5,8 @@
 <a href="https://sincerelyfaust.github.io/react-fit-list/">Live demo</a>
 ·
 <a href="https://sincerelyfaust.github.io/react-fit-list/docs/">Documentation</a>
+·
+<a href="https://github.com/SincerelyFaust/react-fit-list/releases">Changelog</a>
 
 ![Demo](https://raw.githubusercontent.com/SincerelyFaust/react-fit-list/main/.github/images/demo.gif)
 
@@ -66,6 +68,18 @@ pnpm dev:site
 Run `pnpm check:build` to validate and build the library and site.
 
 See the [development guide](https://sincerelyfaust.github.io/react-fit-list/docs/#development) for more commands.
+
+## Releases
+
+Release notes are available on [GitHub Releases](https://github.com/SincerelyFaust/react-fit-list/releases).
+
+To publish a new stable version, bump the root `package.json` version, commit and push to `main`, then run the **Publish release** workflow from GitHub Actions or the GitHub CLI:
+
+```bash
+gh workflow run release.yml --ref main -f version=X.Y.Z
+```
+
+The workflow requires npm Trusted Publishing, runs `pnpm check:build`, publishes to npm, and creates the GitHub tag and release. Ordinary pushes to `main` only deploy the site.
 
 ## License
 
