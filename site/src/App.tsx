@@ -393,9 +393,9 @@ function App() {
                     items={recipients}
                     getItemKey={(item) => item.id}
                     measurementMode="estimated"
-                    estimateItemWidth={46}
-                    disclosureWidth={46}
-                    spacing={-8}
+                    estimateItemWidth={42}
+                    disclosureWidth={42}
+                    spacing={0}
                     className="recipient-list"
                     renderItem={(item) => (
                       <span className="avatar" title={item.name}>
