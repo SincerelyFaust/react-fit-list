@@ -1,12 +1,11 @@
 import type * as React from "react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UseFitListOptions, UseFitListResult } from "../types";
 import { calculateFit } from "../utils/calculateFit";
 import { measureBorderBoxWidth, measureContainerContentWidth } from "../utils/measureWidth";
 import { useControllableState } from "./useControllableState";
-
-const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import { useMeasurementLifecycle } from "./useMeasurementLifecycle";
 
 function toNonNegativeNumber(value: unknown, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : fallback;
@@ -70,8 +69,6 @@ export function useFitListInternal<T>(
   const disclosureRef = useRef<HTMLElement | null>(null);
   const itemNodeMap = useRef(new Map<React.Key, HTMLElement>());
   const measureNodeMap = useRef(new Map<React.Key, HTMLElement>());
-  const animationFrameRef = useRef<number | null>(null);
-  const itemObserverRef = useRef<ResizeObserver | null>(null);
   const largestAllowedCount = Math.min(
     items.length,
     typeof maxVisibleItems === "number" && Number.isFinite(maxVisibleItems)
@@ -170,97 +167,13 @@ export function useFitListInternal<T>(
     onReservedDisclosureWidth,
   ]);
 
-  const requestRecompute = useCallback(() => {
-    if (typeof window === "undefined") {
-      compute();
-      return;
-    }
-
-    if (animationFrameRef.current !== null) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-
-    animationFrameRef.current = requestAnimationFrame(() => {
-      animationFrameRef.current = null;
-      compute();
-    });
-  }, [compute]);
-
-  useIsoLayoutEffect(() => {
-    compute();
-  }, [compute]);
-
-  useIsoLayoutEffect(() => {
-    const container = containerRef.current;
-    const observer =
-      container && typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(requestRecompute)
-        : null;
-
-    if (container && observer) observer.observe(container);
-
-    if (observer && measurementMode === "actual") {
-      itemObserverRef.current = observer;
-      // Match the width lookup: prefer measurement nodes, falling back to live items.
-      for (const node of measureNodeMap.current.values()) {
-        observer.observe(node, { box: "border-box" });
-      }
-      for (const [key, node] of itemNodeMap.current) {
-        if (!measureNodeMap.current.has(key)) {
-          observer.observe(node, { box: "border-box" });
-        }
-      }
-    }
-
-    return () => {
-      itemObserverRef.current = null;
-      observer?.disconnect();
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    };
-  }, [measurementMode, requestRecompute]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.addEventListener("resize", requestRecompute);
-    return () => window.removeEventListener("resize", requestRecompute);
-  }, [requestRecompute]);
-
-  const updateItemNode = useCallback(
-    (key: React.Key, node: HTMLElement | null, nodes: Map<React.Key, HTMLElement>) => {
-      const previous = measureNodeMap.current.get(key) ?? itemNodeMap.current.get(key);
-
-      if (node) {
-        nodes.set(key, node);
-      } else {
-        nodes.delete(key);
-      }
-
-      const next = measureNodeMap.current.get(key) ?? itemNodeMap.current.get(key);
-      const observer = itemObserverRef.current;
-      if (!observer || previous === next) return;
-
-      if (previous) observer.unobserve(previous);
-      if (next) observer.observe(next, { box: "border-box" });
-    },
-    [],
-  );
-
-  const registerItem = useCallback(
-    (key: React.Key) => (node: HTMLElement | null) => {
-      updateItemNode(key, node, itemNodeMap.current);
-    },
-    [updateItemNode],
-  );
-
-  const registerMeasureItem = useCallback(
-    (key: React.Key) => (node: HTMLElement | null) => {
-      updateItemNode(key, node, measureNodeMap.current);
-    },
-    [updateItemNode],
-  );
+  const { registerItem, registerMeasureItem } = useMeasurementLifecycle({
+    containerRef,
+    itemNodeMap,
+    measureNodeMap,
+    measurementMode,
+    compute,
+  });
 
   const registerDisclosure = useCallback((node: HTMLElement | null) => {
     disclosureRef.current = node;
