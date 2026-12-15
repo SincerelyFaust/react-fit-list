@@ -49,8 +49,8 @@ describe("FitList", () => {
 
   it("renders the empty fallback when there are no items", () => {
     render(
-      <FitList
-        items={[] as string[]}
+      <FitList<string>
+        items={[]}
         getItemKey={(item) => item}
         renderItem={(item) => <span>{item}</span>}
         emptyFallback={<span>—</span>}
@@ -90,8 +90,11 @@ describe("FitList", () => {
       />,
     );
 
-    const root = container.firstElementChild as HTMLElement;
-    const itemsRow = root.firstElementChild as HTMLElement;
+    const root = container.firstElementChild;
+    if (!(root instanceof HTMLDivElement)) throw new Error("Expected a list root div");
+
+    const itemsRow = root.firstElementChild;
+    if (!(itemsRow instanceof HTMLDivElement)) throw new Error("Expected an items row div");
 
     expect(root.textContent).toBe("AB+2");
     expect(itemsRow.style.flex).toBe("0 1 auto");
@@ -172,6 +175,7 @@ describe("FitList", () => {
     expect(container.firstElementChild?.textContent).toBe("A+3");
     const buttons = container.querySelectorAll("button");
     expect(buttons).toHaveLength(2);
+    expect(buttons[0].className).toBe("disclosure");
     expect(buttons[1].className).toBe("disclosure");
     expect(buttons[1].tabIndex).toBe(-1);
     expect(buttons[1].closest('[aria-hidden="true"]')).not.toBeNull();
@@ -450,6 +454,7 @@ describe("FitList", () => {
         renderItem={(item) => <span>{item}</span>}
         renderDisclosure={({ hiddenCount }) => <span>More {hiddenCount}</span>}
         disclosureWrapperProps={{ className: "custom-disclosure" }}
+        disclosureClassName="default-only"
         measurementMode="estimated"
         estimateItemWidth={80}
       />,
@@ -457,6 +462,7 @@ describe("FitList", () => {
 
     expect(container.firstElementChild?.textContent).toBe("AMore 3");
     expect(container.querySelectorAll(".custom-disclosure")).toHaveLength(1);
+    expect(container.querySelector(".default-only")).toBeNull();
     expect(container.querySelectorAll("button")).toHaveLength(0);
   });
 

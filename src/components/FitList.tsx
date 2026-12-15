@@ -13,17 +13,22 @@ function makeMeasurementInert(node: HTMLDivElement | null) {
   node?.setAttribute("inert", "");
 }
 
-function defaultDisclosure({
-  hiddenCount,
-  isOpen,
-  toggleOpen,
-}: FitListDisclosureRenderArgs<unknown>) {
+function defaultDisclosure(
+  { hiddenCount, isOpen, toggleOpen }: FitListDisclosureRenderArgs<unknown>,
+  className?: string,
+) {
   const label = isOpen
     ? "Show fewer items"
     : `Show ${hiddenCount} more item${hiddenCount === 1 ? "" : "s"}`;
 
   return (
-    <button type="button" onClick={toggleOpen} aria-expanded={isOpen} aria-label={label}>
+    <button
+      type="button"
+      onClick={toggleOpen}
+      aria-expanded={isOpen}
+      aria-label={label}
+      className={className}
+    >
       {isOpen ? "Show less" : `+${hiddenCount}`}
     </button>
   );
@@ -184,26 +189,19 @@ export function FitList<T>({
 
   const disclosureArgs: FitListDisclosureRenderArgs<T> = {
     hiddenCount: closedHiddenCount,
-    hiddenItems: [...closedHiddenItems] as T[],
-    visibleItems: [...visibleItems] as T[],
-    closedVisibleItems: [...closedVisibleItems] as T[],
-    closedHiddenItems: [...closedHiddenItems] as T[],
+    hiddenItems: [...closedHiddenItems],
+    visibleItems: [...visibleItems],
+    closedVisibleItems: [...closedVisibleItems],
+    closedHiddenItems: [...closedHiddenItems],
     isOverflowing,
     isOpen,
     setOpen,
     toggleOpen,
   };
 
-  const disclosureChildren = renderDisclosure(disclosureArgs);
-  const disclosureControl =
-    isDefaultDisclosureRenderer && React.isValidElement(disclosureChildren)
-      ? React.cloneElement(disclosureChildren, {
-          className: mergeClassNames(
-            disclosureClassName,
-            (disclosureChildren.props as { className?: string }).className,
-          ),
-        } as React.HTMLAttributes<HTMLElement>)
-      : disclosureChildren;
+  const disclosureControl = isDefaultDisclosureRenderer
+    ? defaultDisclosure(disclosureArgs, mergeClassNames(disclosureClassName))
+    : renderDisclosure(disclosureArgs);
 
   const isAdjacentDisclosure = disclosurePlacement === "adjacent" && !isOpen;
   const shouldPlaceDisclosureBeforeItems = isAdjacentDisclosure && trimFrom === "start";

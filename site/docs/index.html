@@ -816,7 +816,9 @@ export function HeadlessExample() {
                   measured, then recalculates when overflow first appears using the rendered
                   wrapper. Automatic sizing is approximate for count-dependent widths: the component
                   does not mount hidden copies of custom disclosures or repeatedly refit for every
-                  count change. Negative <code>spacing</code> values are clamped to zero.
+                  count change. Changes to the disclosure width alone may not trigger a new
+                  calculation. Use an explicit width or measurement callback when reliable sizing is
+                  needed. Negative <code>spacing</code> values are clamped to zero.
                 </p>
               </aside>
             </section>

@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+type ControllableStateResult<T> = readonly [value: T, setValue: (next: T) => void];
+
 /**
  * Shared controlled/uncontrolled state helper.
  *
@@ -19,10 +21,10 @@ export function useControllableState<T>({
   defaultValue: T;
   /** Called whenever the state setter is invoked. */
   onChange?: (next: T) => void;
-}) {
+}): ControllableStateResult<T> {
   const [internal, setInternal] = useState(defaultValue);
   const isControlled = value !== undefined;
-  const current = isControlled ? (value as T) : internal;
+  const current = value !== undefined ? value : internal;
 
   const setValue = useCallback(
     (next: T) => {
@@ -34,5 +36,5 @@ export function useControllableState<T>({
     [isControlled, onChange],
   );
 
-  return [current, setValue] as const;
+  return [current, setValue];
 }
