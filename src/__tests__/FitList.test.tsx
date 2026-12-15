@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FitList } from "../components/FitList";
-import type { DisclosurePlacement, FitListProps } from "../types";
+import type { DisclosurePlacement, FitListMeasurementMode, FitListProps } from "../types";
 
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
@@ -177,6 +177,37 @@ describe("FitList", () => {
     expect(buttons[1].closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
+
+  const measurementModes: FitListMeasurementMode[] = ["actual", "estimated"];
+
+  it.each(measurementModes)(
+    "isolates hidden measurement items from interaction in %s mode",
+    (measurementMode) => {
+      const { container } = render(
+        <FitList
+          items={["A", "B"]}
+          getItemKey={(item) => item}
+          renderItem={(item) => <button type="button">{item}</button>}
+          measurementMode={measurementMode}
+          estimateItemWidth={80}
+          disclosureWidth={40}
+          maxVisibleItems={1}
+        />,
+      );
+
+      const measurementTree = container.querySelector('[aria-hidden="true"][inert]');
+      expect(measurementTree).not.toBeNull();
+      expect(measurementTree?.querySelectorAll("button")).toHaveLength(3);
+      expect(screen.getByRole("button", { name: "A" }).closest("[inert]")).toBeNull();
+      expect(screen.queryByRole("button", { name: "B" })).toBeNull();
+
+      const disclosure = screen.getByRole("button", { name: "Show 1 more item" });
+      expect(disclosure.closest("[inert]")).toBeNull();
+      fireEvent.click(disclosure);
+      expect(screen.getByRole("button", { name: "B" }).closest("[inert]")).toBeNull();
+      expect(measurementTree?.hasAttribute("inert")).toBe(true);
+    },
+  );
 
   it("uses fractional widths when measuring the built-in disclosure", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (

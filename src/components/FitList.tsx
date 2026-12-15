@@ -8,6 +8,11 @@ function mergeClassNames(...classNames: Array<string | undefined>) {
   return classNames.filter(Boolean).join(" ") || undefined;
 }
 
+// Set the native attribute directly because React 18 and 19 handle inert differently.
+function makeMeasurementInert(node: HTMLDivElement | null) {
+  node?.setAttribute("inert", "");
+}
+
 function defaultDisclosure({
   hiddenCount,
   isOpen,
@@ -325,6 +330,7 @@ export function FitList<T>({
         affecting layout or interactivity.
       */}
       <div
+        ref={makeMeasurementInert}
         aria-hidden="true"
         style={{
           pointerEvents: "none",

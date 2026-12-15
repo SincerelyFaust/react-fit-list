@@ -532,6 +532,9 @@ export function HeadlessExample() {
 
       {/* Measure every item, including those that do not fit. */}
       &lt;div
+        ref={(node) =&gt; {
+          node?.setAttribute("inert", "");
+        }}
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -823,6 +826,13 @@ export function HeadlessExample() {
                 FitList does not force list semantics. Add appropriate roles, labels and attributes
                 through the pass-through props. The default disclosure uses a button with
                 <code>aria-expanded</code> and an accessible label.
+              </p>
+              <p>
+                The hidden measurement tree is marked <code>aria-hidden</code> and made
+                <code>inert</code> when mounted, preventing user focus and interaction in browsers
+                that support inert. Item renderers still mount in the measurement tree, so their
+                effects can run. When using the headless hook, apply the same isolation to your own
+                measurement tree.
               </p>
               <pre><code>&lt;FitList
   items={items}
