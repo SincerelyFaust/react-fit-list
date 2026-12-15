@@ -56,7 +56,11 @@ function MeasurementItemWrapper({
 }
 
 function defaultDisclosure(
-  { hiddenCount, isOpen, toggleOpen }: FitListDisclosureRenderArgs<unknown>,
+  {
+    hiddenCount,
+    isOpen,
+    toggleOpen,
+  }: Pick<FitListDisclosureRenderArgs<unknown>, "hiddenCount" | "isOpen" | "toggleOpen">,
   className?: string,
 ) {
   const label = isOpen
@@ -234,21 +238,23 @@ export function FitList<T>({
     return <>{emptyFallback}</>;
   }
 
-  const disclosureArgs: FitListDisclosureRenderArgs<T> = {
-    hiddenCount: closedHiddenCount,
-    hiddenItems: [...closedHiddenItems],
-    visibleItems: [...visibleItems],
-    closedVisibleItems: [...closedVisibleItems],
-    closedHiddenItems: [...closedHiddenItems],
-    isOverflowing,
-    isOpen,
-    setOpen,
-    toggleOpen,
-  };
-
+  // Only custom renderers need independent copies of the item arrays.
   const disclosureControl = isDefaultDisclosureRenderer
-    ? defaultDisclosure(disclosureArgs, mergeClassNames(disclosureClassName))
-    : renderDisclosure(disclosureArgs);
+    ? defaultDisclosure(
+        { hiddenCount: closedHiddenCount, isOpen, toggleOpen },
+        mergeClassNames(disclosureClassName),
+      )
+    : renderDisclosure({
+        hiddenCount: closedHiddenCount,
+        hiddenItems: [...closedHiddenItems],
+        visibleItems: [...visibleItems],
+        closedVisibleItems: [...closedVisibleItems],
+        closedHiddenItems: [...closedHiddenItems],
+        isOverflowing,
+        isOpen,
+        setOpen,
+        toggleOpen,
+      });
 
   const isAdjacentDisclosure = disclosurePlacement === "adjacent" && !isOpen;
   const shouldPlaceDisclosureBeforeItems = isAdjacentDisclosure && trimFrom === "start";

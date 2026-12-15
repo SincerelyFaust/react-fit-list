@@ -677,6 +677,43 @@ describe("FitList", () => {
     expect(wrapper.style.visibility).toBe("hidden");
   });
 
+  it("keeps custom disclosure item arrays independent of each other and the list", () => {
+    const items = ["A", "B", "C", "D"];
+    const { container } = render(
+      <FitList
+        items={items}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        renderDisclosure={(args) => {
+          const visible = args.visibleItems.join("");
+          const hidden = args.hiddenItems.join("");
+          args.visibleItems.length = 0;
+          args.hiddenItems.length = 0;
+          const closedVisible = args.closedVisibleItems.join("");
+          const closedHidden = args.closedHiddenItems.join("");
+          args.closedVisibleItems.length = 0;
+          args.closedHiddenItems.length = 0;
+
+          return (
+            <button type="button" onClick={args.toggleOpen}>
+              {`${visible}/${hidden}/${closedVisible}/${closedHidden}`}
+            </button>
+          );
+        }}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        disclosureWidth={40}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("ABAB/CD/AB/CD");
+    fireEvent.click(screen.getByRole("button", { name: "AB/CD/AB/CD" }));
+    expect(container.firstElementChild?.textContent).toBe("ABCDABCD/CD/AB/CD");
+    fireEvent.click(screen.getByRole("button", { name: "ABCD/CD/AB/CD" }));
+    expect(container.firstElementChild?.textContent).toBe("ABAB/CD/AB/CD");
+    expect(items).toEqual(["A", "B", "C", "D"]);
+  });
+
   it("uses a custom disclosure width measurement callback", () => {
     const { container } = render(
       <FitList
