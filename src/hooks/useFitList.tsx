@@ -2,6 +2,7 @@ import type * as React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { UseFitListOptions, UseFitListResult } from "../types";
+import { calculateFit } from "../utils/calculateFit";
 import { measureBorderBoxWidth, measureContainerContentWidth } from "../utils/measureWidth";
 import { useControllableState } from "./useControllableState";
 
@@ -115,26 +116,6 @@ export function useFitListInternal<T>(
       return getEstimatedWidth(item, index, estimateItemWidth, 96);
     });
 
-    // If even the disclosure cannot fit, keep all items in the overflow.
-    let nextVisible = 0;
-
-    const prefixWidths = [0];
-    let totalItemWidth = 0;
-    for (const width of itemWidths) {
-      totalItemWidth += width;
-      prefixWidths.push(totalItemWidth);
-    }
-
-    const getVisibleItemsWidth = (count: number) => {
-      if (count <= 0) return 0;
-      // The indices are bounded by the item count; reject a missing sum rather
-      // than treating it as zero-width content.
-      if (trimFrom === "end") return prefixWidths[count] ?? Number.NaN;
-
-      const startIndex = items.length - count;
-      return totalItemWidth - (prefixWidths[startIndex] ?? Number.NaN);
-    };
-
     const automaticDisclosureWidth =
       normalizedDisclosureWidth === undefined && !measureDisclosureWidth
         ? disclosureRef.current
@@ -149,9 +130,6 @@ export function useFitListInternal<T>(
     }
 
     const getDisclosureWidth = (hiddenCount: number) => {
-      const needsDisclosure = hiddenCount > 0 || reserveDisclosureSpace;
-      if (!needsDisclosure) return 0;
-
       if (typeof normalizedDisclosureWidth === "number") {
         return normalizedDisclosureWidth;
       }
@@ -163,26 +141,18 @@ export function useFitListInternal<T>(
       return automaticDisclosureWidth ?? 44;
     };
 
-    // Walk down from the maximum allowed visible count until the row fits.
-    // Prefix sums keep each candidate check O(1) instead of repeatedly slicing
-    // and reducing item widths. This makes recomputes scale linearly with the
-    // number of items.
-    for (let count = largestAllowedCount; count >= 0; count -= 1) {
-      const hiddenCount = items.length - count;
-      const itemsWidth = getVisibleItemsWidth(count);
-      const itemsGap = count > 1 ? normalizedSpacing * (count - 1) : 0;
-      const currentDisclosureWidth = getDisclosureWidth(hiddenCount);
-      const disclosureGap =
-        (hiddenCount > 0 || reserveDisclosureSpace) && count > 0 ? normalizedSpacing : 0;
-      const total = itemsWidth + itemsGap + disclosureGap + currentDisclosureWidth;
+    const { visibleCount: nextVisible, reservedDisclosureWidth } = calculateFit({
+      containerWidth,
+      itemWidths,
+      largestAllowedCount,
+      spacing: normalizedSpacing,
+      trimFrom,
+      reserveDisclosureSpace,
+      getDisclosureWidth,
+    });
 
-      if (total <= containerWidth) {
-        nextVisible = count;
-        if (hiddenCount === 0 && reserveDisclosureSpace && automaticDisclosureWidth === undefined) {
-          onReservedDisclosureWidth?.(currentDisclosureWidth);
-        }
-        break;
-      }
+    if (reservedDisclosureWidth !== undefined && automaticDisclosureWidth === undefined) {
+      onReservedDisclosureWidth?.(reservedDisclosureWidth);
     }
 
     setVisibleCount((prev) => (prev === nextVisible ? prev : nextVisible));
