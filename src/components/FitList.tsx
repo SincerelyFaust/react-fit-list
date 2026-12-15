@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { useFitListInternal } from "../hooks/useFitList";
 import type { FitListDisclosureRenderArgs, FitListProps } from "../types";
+import { measureBorderBoxWidth } from "../utils/measureWidth";
 
 function mergeClassNames(...classNames: Array<string | undefined>) {
   return classNames.filter(Boolean).join(" ") || undefined;
@@ -99,7 +100,7 @@ export function FitList<T>({
         node.textContent = `+${hiddenCount}`;
       }
 
-      return Math.max(0, node.offsetWidth || 44);
+      return Math.max(0, measureBorderBoxWidth(node) || 44);
     },
     [isDefaultDisclosureRenderer, disclosureWidth, measureCustomDisclosureWidth],
   );

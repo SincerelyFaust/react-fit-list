@@ -327,6 +327,154 @@ describe("useFitList", () => {
     expect(result.current.hiddenItems).toEqual(["C"]);
   });
 
+  it("uses fractional layout widths for both measured and live items", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: ["A", "B", "C", "D"],
+        getItemKey: (item) => item,
+        disclosureWidth: 40,
+      }),
+    );
+    const container = createContainer(220);
+    render(null, { container: document.body.appendChild(container) });
+
+    act(() => {
+      result.current.containerRef.current = container;
+      for (const item of ["A", "B", "C", "D"]) {
+        const node = createItemNode(49);
+        node.style.display = "block";
+        node.style.boxSizing = "content-box";
+        node.style.width = "43.4px";
+        node.style.paddingLeft = "2px";
+        node.style.paddingRight = "2px";
+        node.style.border = "1px solid";
+        node.style.transform = "scale(2)";
+        container.appendChild(node);
+        if (item === "D") {
+          result.current.registerItem(item)(node);
+        } else {
+          result.current.registerMeasureItem(item)(node);
+        }
+      }
+      result.current.recompute();
+    });
+
+    // Four 49.4px items and three 8px gaps need 221.6px, not 220px.
+    expect(result.current.visibleItems).toEqual(["A", "B", "C"]);
+    expect(result.current.hiddenItems).toEqual(["D"]);
+  });
+
+  it("allows items to fit when rounding their widths up would hide them", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: ["A", "B", "C", "D"],
+        getItemKey: (item) => item,
+        disclosureWidth: 40,
+        trimFrom: "start",
+      }),
+    );
+    const container = createContainer(219);
+    render(null, { container: document.body.appendChild(container) });
+
+    act(() => {
+      result.current.containerRef.current = container;
+      for (const item of ["A", "B", "C", "D"]) {
+        const node = createItemNode(49);
+        node.style.display = "block";
+        node.style.boxSizing = "border-box";
+        node.style.width = "48.6px";
+        node.style.paddingLeft = "2px";
+        node.style.paddingRight = "2px";
+        container.appendChild(node);
+        result.current.registerMeasureItem(item)(node);
+      }
+      result.current.recompute();
+    });
+
+    // 4 * 48.6 + 24 = 218.4px, but rounded widths require 220px.
+    expect(result.current.visibleItems).toEqual(["A", "B", "C", "D"]);
+  });
+
+  it("accounts for fractional container width without counting padding or borders", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: ["A", "B"],
+        getItemKey: (item) => item,
+        measurementMode: "estimated",
+        estimateItemWidth: 96,
+        disclosureWidth: 40,
+      }),
+    );
+    const container = createContainer(220);
+    render(null, { container: document.body.appendChild(container) });
+    container.style.boxSizing = "border-box";
+    container.style.width = "223.6px";
+    container.style.paddingLeft = "10px";
+    container.style.paddingRight = "10px";
+    container.style.border = "2px solid";
+
+    act(() => {
+      result.current.containerRef.current = container;
+      result.current.recompute();
+    });
+
+    // Available width is 199.6px, not 200px.
+    expect(result.current.visibleItems).toEqual(["A"]);
+  });
+
+  it("falls back to DOM widths when the computed CSS boxes disagree", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: ["A", "B"],
+        getItemKey: (item) => item,
+        disclosureWidth: 40,
+      }),
+    );
+    const container = createContainer(220);
+    render(null, { container: document.body.appendChild(container) });
+    container.style.width = "240px";
+
+    act(() => {
+      result.current.containerRef.current = container;
+      for (const item of ["A", "B"]) {
+        const node = createItemNode(110);
+        node.style.display = "block";
+        node.style.width = "80px";
+        container.appendChild(node);
+        result.current.registerMeasureItem(item)(node);
+      }
+      result.current.recompute();
+    });
+
+    // DOM widths require 228px; trusting either inconsistent CSS width would fit both.
+    expect(result.current.visibleItems).toEqual(["A"]);
+  });
+
+  it("uses fractional widths for automatically measured custom disclosures", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: ["A", "B", "C"],
+        getItemKey: (item) => item,
+        measurementMode: "estimated",
+        estimateItemWidth: 80,
+      }),
+    );
+    const container = createContainer(220);
+    render(null, { container: document.body.appendChild(container) });
+    const disclosure = createItemNode(44);
+    disclosure.style.display = "block";
+    disclosure.style.width = "44.4px";
+    container.appendChild(disclosure);
+
+    act(() => {
+      result.current.containerRef.current = container;
+      result.current.registerDisclosure(disclosure);
+      result.current.recompute();
+    });
+
+    expect(result.current.visibleItems).toEqual(["A"]);
+  });
+
   it("trims from the start and clamps negative spacing to zero", () => {
     const { result } = renderHook(() =>
       useFitList({

@@ -2,6 +2,7 @@ import type * as React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { UseFitListOptions, UseFitListResult } from "../types";
+import { measureBorderBoxWidth, measureContainerContentWidth } from "../utils/measureWidth";
 import { useControllableState } from "./useControllableState";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -94,10 +95,7 @@ export function useFitListInternal<T>(
       return;
     }
 
-    const style = container.ownerDocument.defaultView?.getComputedStyle(container);
-    const horizontalPadding =
-      (parseFloat(style?.paddingLeft ?? "") || 0) + (parseFloat(style?.paddingRight ?? "") || 0);
-    const containerWidth = Math.max(0, clientWidth - horizontalPadding);
+    const containerWidth = measureContainerContentWidth(container, clientWidth);
 
     const keys = items.map(getItemKey);
     const itemWidths = items.map((item, index) => {
@@ -105,8 +103,8 @@ export function useFitListInternal<T>(
       const measureNode = measureNodeMap.current.get(key);
       const liveNode = itemNodeMap.current.get(key);
       if (measurementMode === "actual") {
-        if (measureNode) return toNonNegativeNumber(measureNode.offsetWidth, 0);
-        if (liveNode) return toNonNegativeNumber(liveNode.offsetWidth, 0);
+        if (measureNode) return toNonNegativeNumber(measureBorderBoxWidth(measureNode), 0);
+        if (liveNode) return toNonNegativeNumber(measureBorderBoxWidth(liveNode), 0);
       }
       return getEstimatedWidth(item, index, estimateItemWidth, 96);
     });
@@ -135,7 +133,9 @@ export function useFitListInternal<T>(
 
     const automaticDisclosureWidth =
       normalizedDisclosureWidth === undefined && !measureDisclosureWidth
-        ? toNonNegativeNumber(disclosureRef.current?.offsetWidth, 44)
+        ? disclosureRef.current
+          ? toNonNegativeNumber(measureBorderBoxWidth(disclosureRef.current), 44)
+          : 44
         : undefined;
 
     // Remember automatic widths while overflowing as well: removing items can

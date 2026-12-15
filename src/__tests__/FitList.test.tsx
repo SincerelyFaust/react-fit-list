@@ -178,6 +178,40 @@ describe("FitList", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("uses fractional widths when measuring the built-in disclosure", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("fractional-disclosure") ? 44 : 0;
+    });
+
+    const { container } = render(
+      <>
+        <style>{`
+          .fractional-disclosure {
+            box-sizing: border-box;
+            width: 44.4px;
+            padding: 0px;
+            border: 0px solid;
+          }
+        `}</style>
+        <FitList
+          items={["A", "B", "C"]}
+          getItemKey={(item) => item}
+          renderItem={(item) => <span>{item}</span>}
+          measurementMode="estimated"
+          estimateItemWidth={80}
+          disclosureClassName="fractional-disclosure"
+          rootProps={{ id: "fractional-root" }}
+        />
+      </>,
+    );
+
+    // Two items, two gaps and the disclosure require 220.4px.
+    expect(container.querySelector("#fractional-root")?.textContent).toBe("A+2");
+    expect(screen.getByRole("button", { name: "Show 2 more items" })).toBeTruthy();
+  });
+
   const disclosurePlacements: DisclosurePlacement[] = ["edge", "adjacent"];
 
   it.each(disclosurePlacements)(

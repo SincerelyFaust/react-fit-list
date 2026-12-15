@@ -769,7 +769,9 @@ export function HeadlessExample() {
                     This mode measures actual DOM elements. The component uses a visually hidden
                     measurement tree to calculate widths without affecting the visible layout. When
                     ResizeObserver is available, changes to measured item widths also trigger
-                    recalculation, even if the container width stays the same.
+                    recalculation, even if the container width stays the same. Fractional CSS layout
+                    widths are used when they agree with the rounded DOM measurements. Visual
+                    transforms such as scaling are not part of the fit.
                   </p>
                   <p>
                     Keep <code>renderItem</code> deterministic and use <code>sizerClassName</code>
