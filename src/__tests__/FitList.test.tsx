@@ -1,5 +1,3 @@
-import React from "react";
-
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -175,10 +173,13 @@ describe("FitList", () => {
     expect(container.firstElementChild?.textContent).toBe("A+3");
     const buttons = container.querySelectorAll("button");
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].className).toBe("disclosure");
-    expect(buttons[1].className).toBe("disclosure");
-    expect(buttons[1].tabIndex).toBe(-1);
-    expect(buttons[1].closest('[aria-hidden="true"]')).not.toBeNull();
+    const visibleButton = buttons[0];
+    const measurementButton = buttons[1];
+    if (!visibleButton || !measurementButton) throw new Error("Expected two disclosure buttons");
+    expect(visibleButton.className).toBe("disclosure");
+    expect(measurementButton.className).toBe("disclosure");
+    expect(measurementButton.tabIndex).toBe(-1);
+    expect(measurementButton.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 

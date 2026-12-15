@@ -106,9 +106,9 @@ export function useFitListInternal<T>(
     const keys = items.map(getItemKey);
     const itemWidths = items.map((item, index) => {
       const key = keys[index];
-      const measureNode = measureNodeMap.current.get(key);
-      const liveNode = itemNodeMap.current.get(key);
-      if (measurementMode === "actual") {
+      if (measurementMode === "actual" && key !== undefined) {
+        const measureNode = measureNodeMap.current.get(key);
+        const liveNode = itemNodeMap.current.get(key);
         if (measureNode) return toNonNegativeNumber(measureBorderBoxWidth(measureNode), 0);
         if (liveNode) return toNonNegativeNumber(measureBorderBoxWidth(liveNode), 0);
       }
@@ -119,16 +119,20 @@ export function useFitListInternal<T>(
     let nextVisible = 0;
 
     const prefixWidths = [0];
+    let totalItemWidth = 0;
     for (const width of itemWidths) {
-      prefixWidths.push(prefixWidths[prefixWidths.length - 1] + width);
+      totalItemWidth += width;
+      prefixWidths.push(totalItemWidth);
     }
 
     const getVisibleItemsWidth = (count: number) => {
       if (count <= 0) return 0;
-      if (trimFrom === "end") return prefixWidths[count];
+      // The indices are bounded by the item count; reject a missing sum rather
+      // than treating it as zero-width content.
+      if (trimFrom === "end") return prefixWidths[count] ?? Number.NaN;
 
       const startIndex = items.length - count;
-      return prefixWidths[items.length] - prefixWidths[startIndex];
+      return totalItemWidth - (prefixWidths[startIndex] ?? Number.NaN);
     };
 
     const automaticDisclosureWidth =

@@ -48,7 +48,10 @@ function mockResizeObserver() {
   class TestResizeObserver implements ResizeObserver {
     readonly targets = new Map<Element, ResizeObserverOptions | undefined>();
 
-    constructor(private readonly callback: ResizeObserverCallback) {
+    private readonly callback: ResizeObserverCallback;
+
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
       observers.push(this);
     }
 
@@ -81,7 +84,11 @@ function mockResizeObserver() {
   vi.stubGlobal("cancelAnimationFrame", cancelFrame);
 
   return {
-    getObserver: () => observers[observers.length - 1],
+    getObserver: () => {
+      const observer = observers[observers.length - 1];
+      if (!observer) throw new Error("Expected a ResizeObserver to be registered");
+      return observer;
+    },
     requestFrame,
     cancelFrame,
     flushFrame: () => {
