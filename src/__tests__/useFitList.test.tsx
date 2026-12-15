@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { act, render, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { FitList } from "../components/FitList";
 import { useFitList } from "../hooks/useFitList";
 import type { FitListMeasurementMode } from "../types";
 
@@ -57,13 +58,13 @@ function mockResizeObserver() {
       observers.push(this);
     }
 
-    observe(target: Element, options?: ResizeObserverOptions) {
+    observe = vi.fn((target: Element, options?: ResizeObserverOptions) => {
       this.targets.set(target, options);
-    }
+    });
 
-    unobserve(target: Element) {
+    unobserve = vi.fn((target: Element) => {
       this.targets.delete(target);
-    }
+    });
 
     disconnect = vi.fn(() => this.targets.clear());
 
@@ -976,6 +977,104 @@ describe("useFitList", () => {
     expect(nextActualObserver.targets.has(container)).toBe(true);
     expect(nextActualObserver.targets.has(measure)).toBe(true);
     expect(nextActualObserver.targets.has(live)).toBe(true);
+  });
+
+  it("keeps FitList measurement refs attached across fitting and open-state changes", () => {
+    const { getObserver, flushFrame } = mockResizeObserver();
+    const renderList = (open: boolean) => (
+      <FitList
+        items={observedItems}
+        getItemKey={getObservedItemKey}
+        renderItem={(item) => item}
+        rootProps={{ id: "fit-root" }}
+        itemClassName="live-item"
+        sizerClassName="measure-item"
+        disclosureWidth={40}
+        open={open}
+      />
+    );
+    const { container, rerender, unmount } = render(renderList(false));
+    const root = container.querySelector("#fit-root");
+    if (!(root instanceof HTMLDivElement)) throw new Error("Expected a list root div");
+    const observer = getObserver();
+    const measurements = [...container.querySelectorAll(".measure-item")];
+    expect(measurements).toHaveLength(3);
+    for (const node of measurements) {
+      Object.defineProperty(node, "offsetWidth", { configurable: true, value: 80 });
+    }
+    observer.observe.mockClear();
+    observer.unobserve.mockClear();
+
+    observer.notify(root);
+    flushFrame();
+    expect(root.textContent).toBe("AB+1");
+    expect(container.querySelectorAll(".live-item")).toHaveLength(2);
+    rerender(renderList(true));
+    expect(container.querySelectorAll(".live-item")).toHaveLength(3);
+    rerender(renderList(false));
+    expect(container.querySelectorAll(".live-item")).toHaveLength(2);
+    expect([...container.querySelectorAll(".measure-item")]).toEqual(measurements);
+    expect(observer.observe).not.toHaveBeenCalled();
+    expect(observer.unobserve).not.toHaveBeenCalled();
+    expect([...observer.targets.keys()]).toEqual([root, ...measurements]);
+
+    unmount();
+    expect(observer.targets.size).toBe(0);
+  });
+
+  it("preserves keyed measurement nodes on reorder and releases removed items", () => {
+    const { getObserver } = mockResizeObserver();
+    const renderList = (items: string[], measurementMode: FitListMeasurementMode = "actual") => (
+      <StrictMode>
+        <FitList
+          items={items}
+          getItemKey={getObservedItemKey}
+          renderItem={(item) => item}
+          sizerClassName="measure-item"
+          disclosureWidth={40}
+          measurementMode={measurementMode}
+          estimateItemWidth={20}
+        />
+      </StrictMode>
+    );
+    const { container, rerender, unmount } = render(renderList(observedItems));
+    const observer = getObserver();
+    const [a, b, c] = [...container.querySelectorAll(".measure-item")];
+    if (!a || !b || !c) throw new Error("Expected three measurement nodes");
+    observer.observe.mockClear();
+    observer.unobserve.mockClear();
+
+    rerender(renderList(["C", "A", "B"]));
+    expect([...container.querySelectorAll(".measure-item")]).toEqual([c, a, b]);
+    expect(observer.observe).not.toHaveBeenCalled();
+    expect(observer.unobserve).not.toHaveBeenCalled();
+
+    rerender(renderList(["C", "A"]));
+    expect(observer.targets.has(b)).toBe(false);
+    expect(observer.targets.has(a)).toBe(true);
+    expect(observer.targets.has(c)).toBe(true);
+    expect(observer.unobserve).not.toHaveBeenCalledWith(a);
+    expect(observer.unobserve).not.toHaveBeenCalledWith(c);
+
+    rerender(renderList(["B", "C", "A"]));
+    const replacement = container.querySelector(".measure-item");
+    if (!replacement) throw new Error("Expected a replacement measurement node");
+    expect(replacement).not.toBe(b);
+    expect(observer.targets.has(replacement)).toBe(true);
+    expect(observer.targets.has(b)).toBe(false);
+
+    rerender(renderList(["B", "C", "A"], "estimated"));
+    expect(observer.targets.size).toBe(0);
+    expect(container.querySelectorAll(".measure-item")).toHaveLength(0);
+    const estimatedObserver = getObserver();
+    expect(estimatedObserver.targets.size).toBe(1);
+
+    rerender(renderList(["B", "C", "A"]));
+    const actualObserver = getObserver();
+    expect(actualObserver.targets.size).toBe(4);
+    expect(actualObserver.targets.has(replacement)).toBe(false);
+    unmount();
+    expect(actualObserver.targets.size).toBe(0);
   });
 
   it("coalesces resize notifications and cancels pending item recomputes on unmount", () => {

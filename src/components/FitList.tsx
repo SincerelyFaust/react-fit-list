@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { useFitListInternal } from "../hooks/useFitList";
-import type { FitListDisclosureRenderArgs, FitListProps } from "../types";
+import type { FitListDisclosureRenderArgs, FitListProps, UseFitListResult } from "../types";
 import {
   DEFAULT_SPACING,
   FALLBACK_DISCLOSURE_WIDTH,
@@ -16,6 +16,43 @@ function mergeClassNames(...classNames: Array<string | undefined>) {
 // Set the native attribute directly because React 18 and 19 handle inert differently.
 function makeMeasurementInert(node: HTMLDivElement | null) {
   node?.setAttribute("inert", "");
+}
+
+type ItemWrapperProps<Element extends HTMLElement> = {
+  itemKey: React.Key;
+  register: UseFitListResult<unknown>["registerItem"];
+  attributes: React.HTMLAttributes<Element>;
+  children: React.ReactNode;
+};
+
+// Keep each callback tied to its keyed wrapper, not to the list's render cycle.
+// React releases it when the wrapper unmounts, so no per-key cache needs pruning.
+function VisibleItemWrapper({
+  itemKey,
+  register,
+  attributes,
+  children,
+}: ItemWrapperProps<HTMLDivElement>) {
+  const ref = React.useMemo(() => register(itemKey), [register, itemKey]);
+  return (
+    <div {...attributes} ref={ref}>
+      {children}
+    </div>
+  );
+}
+
+function MeasurementItemWrapper({
+  itemKey,
+  register,
+  attributes,
+  children,
+}: ItemWrapperProps<HTMLSpanElement>) {
+  const ref = React.useMemo(() => register(itemKey), [register, itemKey]);
+  return (
+    <span {...attributes} ref={ref}>
+      {children}
+    </span>
+  );
 }
 
 function defaultDisclosure(
@@ -286,20 +323,23 @@ export function FitList<T>({
           : resolveItemProps(item, index);
 
         return (
-          <div
-            {...resolvedItemProps}
+          <VisibleItemWrapper
             key={key}
-            ref={registerItem(key)}
-            className={mergeClassNames(itemClassName, resolvedItemProps?.className)}
-            style={{
-              minWidth: 0,
-              flex: "0 0 auto",
-              whiteSpace: "nowrap",
-              ...resolvedItemProps?.style,
+            itemKey={key}
+            register={registerItem}
+            attributes={{
+              ...resolvedItemProps,
+              className: mergeClassNames(itemClassName, resolvedItemProps?.className),
+              style: {
+                minWidth: 0,
+                flex: "0 0 auto",
+                whiteSpace: "nowrap",
+                ...resolvedItemProps?.style,
+              },
             }}
           >
             {renderItem(item, index)}
-          </div>
+          </VisibleItemWrapper>
         );
       })}
     </div>
@@ -348,22 +388,25 @@ export function FitList<T>({
                 const key = getItemKey(item, index);
                 const resolvedItemProps = measuredItemProps?.[index];
                 return (
-                  <span
+                  <MeasurementItemWrapper
                     key={`measure:${String(key)}`}
-                    ref={registerMeasureItem(key)}
-                    className={
-                      sizerClassName ?? mergeClassNames(itemClassName, resolvedItemProps?.className)
-                    }
-                    style={{
-                      minWidth: 0,
-                      flex: "0 0 auto",
-                      whiteSpace: "nowrap",
-                      ...resolvedItemProps?.style,
-                      visibility: "hidden",
+                    itemKey={key}
+                    register={registerMeasureItem}
+                    attributes={{
+                      className:
+                        sizerClassName ??
+                        mergeClassNames(itemClassName, resolvedItemProps?.className),
+                      style: {
+                        minWidth: 0,
+                        flex: "0 0 auto",
+                        whiteSpace: "nowrap",
+                        ...resolvedItemProps?.style,
+                        visibility: "hidden",
+                      },
                     }}
                   >
                     {renderItem(item, index)}
-                  </span>
+                  </MeasurementItemWrapper>
                 );
               })
             : null}
