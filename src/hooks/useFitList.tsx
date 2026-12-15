@@ -3,13 +3,14 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { UseFitListOptions, UseFitListResult } from "../types";
 import { calculateFit } from "../utils/calculateFit";
+import {
+  DEFAULT_SPACING,
+  FALLBACK_DISCLOSURE_WIDTH,
+  toNonNegativeNumber,
+} from "../utils/fitNumbers";
 import { measureBorderBoxWidth, measureContainerContentWidth } from "../utils/measureWidth";
 import { useControllableState } from "./useControllableState";
 import { useMeasurementLifecycle } from "./useMeasurementLifecycle";
-
-function toNonNegativeNumber(value: unknown, fallback = 0) {
-  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : fallback;
-}
 
 function getEstimatedWidth<T>(
   item: T,
@@ -53,7 +54,7 @@ export function useFitListInternal<T>(
     getItemKey,
     reserveDisclosureSpace = false,
     disclosureWidth,
-    spacing = 8,
+    spacing = DEFAULT_SPACING,
     trimFrom = "end",
     maxVisibleItems,
     estimateItemWidth,
@@ -82,9 +83,9 @@ export function useFitListInternal<T>(
     onChange: onOpenChange,
   });
 
-  const normalizedSpacing = toNonNegativeNumber(spacing, 8);
+  const normalizedSpacing = toNonNegativeNumber(spacing, DEFAULT_SPACING);
   const normalizedDisclosureWidth =
-    typeof disclosureWidth === "number" ? toNonNegativeNumber(disclosureWidth, 0) : undefined;
+    typeof disclosureWidth === "number" ? toNonNegativeNumber(disclosureWidth) : undefined;
 
   const compute = useCallback(() => {
     const container = containerRef.current;
@@ -116,8 +117,11 @@ export function useFitListInternal<T>(
     const automaticDisclosureWidth =
       normalizedDisclosureWidth === undefined && !measureDisclosureWidth
         ? disclosureRef.current
-          ? toNonNegativeNumber(measureBorderBoxWidth(disclosureRef.current), 44)
-          : 44
+          ? toNonNegativeNumber(
+              measureBorderBoxWidth(disclosureRef.current),
+              FALLBACK_DISCLOSURE_WIDTH,
+            )
+          : FALLBACK_DISCLOSURE_WIDTH
         : undefined;
 
     // Remember automatic widths while overflowing as well: removing items can
@@ -132,10 +136,10 @@ export function useFitListInternal<T>(
       }
 
       if (measureDisclosureWidth) {
-        return toNonNegativeNumber(measureDisclosureWidth(hiddenCount), 44);
+        return toNonNegativeNumber(measureDisclosureWidth(hiddenCount), FALLBACK_DISCLOSURE_WIDTH);
       }
 
-      return automaticDisclosureWidth ?? 44;
+      return automaticDisclosureWidth ?? FALLBACK_DISCLOSURE_WIDTH;
     };
 
     const { visibleCount: nextVisible, reservedDisclosureWidth } = calculateFit({

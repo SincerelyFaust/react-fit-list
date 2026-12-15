@@ -2,6 +2,11 @@ import * as React from "react";
 
 import { useFitListInternal } from "../hooks/useFitList";
 import type { FitListDisclosureRenderArgs, FitListProps } from "../types";
+import {
+  DEFAULT_SPACING,
+  FALLBACK_DISCLOSURE_WIDTH,
+  toNonNegativeNumber,
+} from "../utils/fitNumbers";
 import { measureBorderBoxWidth } from "../utils/measureWidth";
 
 function mergeClassNames(...classNames: Array<string | undefined>) {
@@ -64,7 +69,7 @@ export function FitList<T>({
   disclosureWrapperProps,
   sizerClassName,
   emptyFallback = null,
-  spacing = 8,
+  spacing = DEFAULT_SPACING,
   trimFrom = "end",
   disclosurePlacement = "edge",
   maxVisibleItems,
@@ -79,21 +84,21 @@ export function FitList<T>({
 }: FitListProps<T>) {
   const disclosureMeasureRef = React.useRef<HTMLButtonElement | null>(null);
   const isDefaultDisclosureRenderer = renderDisclosure === defaultDisclosure;
-  const [measuredReservationWidth, setMeasuredReservationWidth] = React.useState(44);
+  const [measuredReservationWidth, setMeasuredReservationWidth] =
+    React.useState<number>(FALLBACK_DISCLOSURE_WIDTH);
   const usesMeasuredReservation =
     reserveDisclosureSpace &&
     typeof disclosureWidth !== "number" &&
     (!isDefaultDisclosureRenderer || measureCustomDisclosureWidth !== undefined);
-  const normalizedSpacing =
-    typeof spacing === "number" && Number.isFinite(spacing) ? Math.max(0, spacing) : 8;
+  const normalizedSpacing = toNonNegativeNumber(spacing, DEFAULT_SPACING);
 
   const measureDisclosureWidth = React.useCallback(
     (hiddenCount: number) => {
       if (measureCustomDisclosureWidth) {
-        const measuredWidth = measureCustomDisclosureWidth(hiddenCount);
-        return typeof measuredWidth === "number" && Number.isFinite(measuredWidth)
-          ? Math.max(0, measuredWidth)
-          : 44;
+        return toNonNegativeNumber(
+          measureCustomDisclosureWidth(hiddenCount),
+          FALLBACK_DISCLOSURE_WIDTH,
+        );
       }
 
       if (typeof disclosureWidth === "number" && Number.isFinite(disclosureWidth)) {
@@ -101,7 +106,7 @@ export function FitList<T>({
       }
 
       const node = disclosureMeasureRef.current;
-      if (!node) return 44;
+      if (!node) return FALLBACK_DISCLOSURE_WIDTH;
 
       // The default disclosure label changes width with the hidden count, so we
       // temporarily update the hidden measurement button instead of mutating
@@ -110,7 +115,7 @@ export function FitList<T>({
         node.textContent = `+${hiddenCount}`;
       }
 
-      return Math.max(0, measureBorderBoxWidth(node) || 44);
+      return Math.max(0, measureBorderBoxWidth(node) || FALLBACK_DISCLOSURE_WIDTH);
     },
     [isDefaultDisclosureRenderer, disclosureWidth, measureCustomDisclosureWidth],
   );
@@ -210,9 +215,7 @@ export function FitList<T>({
   const reservedDisclosureWidth =
     !isOverflowing && reserveDisclosureSpace
       ? typeof disclosureWidth === "number"
-        ? Number.isFinite(disclosureWidth)
-          ? Math.max(0, disclosureWidth)
-          : 0
+        ? toNonNegativeNumber(disclosureWidth)
         : usesMeasuredReservation
           ? measuredReservationWidth
           : undefined
