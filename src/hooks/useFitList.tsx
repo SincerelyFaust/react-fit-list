@@ -60,6 +60,7 @@ export function useFitList<T>({
   const itemNodeMap = useRef(new Map<React.Key, HTMLElement>());
   const measureNodeMap = useRef(new Map<React.Key, HTMLElement>());
   const animationFrameRef = useRef<number | null>(null);
+  const itemObserverRef = useRef<ResizeObserver | null>(null);
   const [visibleCount, setVisibleCount] = useState(items.length);
   const [isOpen, setOpen] = useControllableState<boolean>({
     value: open,
@@ -199,14 +200,29 @@ export function useFitList<T>({
         : null;
 
     if (container && observer) observer.observe(container);
+
+    if (observer && measurementMode === "actual") {
+      itemObserverRef.current = observer;
+      // Match the width lookup: prefer measurement nodes, falling back to live items.
+      for (const node of measureNodeMap.current.values()) {
+        observer.observe(node, { box: "border-box" });
+      }
+      for (const [key, node] of itemNodeMap.current) {
+        if (!measureNodeMap.current.has(key)) {
+          observer.observe(node, { box: "border-box" });
+        }
+      }
+    }
+
     return () => {
+      itemObserverRef.current = null;
       observer?.disconnect();
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
       }
     };
-  }, [requestRecompute]);
+  }, [measurementMode, requestRecompute]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -214,26 +230,38 @@ export function useFitList<T>({
     return () => window.removeEventListener("resize", requestRecompute);
   }, [requestRecompute]);
 
-  const registerItem = useCallback(
-    (key: React.Key) => (node: HTMLElement | null) => {
+  const updateItemNode = useCallback(
+    (key: React.Key, node: HTMLElement | null, nodes: Map<React.Key, HTMLElement>) => {
+      const previous = measureNodeMap.current.get(key) ?? itemNodeMap.current.get(key);
+
       if (node) {
-        itemNodeMap.current.set(key, node);
+        nodes.set(key, node);
       } else {
-        itemNodeMap.current.delete(key);
+        nodes.delete(key);
       }
+
+      const next = measureNodeMap.current.get(key) ?? itemNodeMap.current.get(key);
+      const observer = itemObserverRef.current;
+      if (!observer || previous === next) return;
+
+      if (previous) observer.unobserve(previous);
+      if (next) observer.observe(next, { box: "border-box" });
     },
     [],
   );
 
+  const registerItem = useCallback(
+    (key: React.Key) => (node: HTMLElement | null) => {
+      updateItemNode(key, node, itemNodeMap.current);
+    },
+    [updateItemNode],
+  );
+
   const registerMeasureItem = useCallback(
     (key: React.Key) => (node: HTMLElement | null) => {
-      if (node) {
-        measureNodeMap.current.set(key, node);
-      } else {
-        measureNodeMap.current.delete(key);
-      }
+      updateItemNode(key, node, measureNodeMap.current);
     },
-    [],
+    [updateItemNode],
   );
 
   const registerDisclosure = useCallback((node: HTMLElement | null) => {

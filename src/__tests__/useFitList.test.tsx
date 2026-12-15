@@ -2,6 +2,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { useFitList } from "../hooks/useFitList";
+import type { FitListMeasurementMode } from "../types";
 
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
 
@@ -37,6 +38,87 @@ function createItemNode(width: number) {
   const node = document.createElement("span");
   Object.defineProperty(node, "offsetWidth", { configurable: true, value: width });
   return node;
+}
+
+function mockResizeObserver() {
+  const observers: TestResizeObserver[] = [];
+  let frameId = 0;
+  let pendingFrame: { id: number; callback: FrameRequestCallback } | undefined;
+
+  class TestResizeObserver implements ResizeObserver {
+    readonly targets = new Map<Element, ResizeObserverOptions | undefined>();
+
+    constructor(private readonly callback: ResizeObserverCallback) {
+      observers.push(this);
+    }
+
+    observe(target: Element, options?: ResizeObserverOptions) {
+      this.targets.set(target, options);
+    }
+
+    unobserve(target: Element) {
+      this.targets.delete(target);
+    }
+
+    disconnect = vi.fn(() => this.targets.clear());
+
+    notify(target: Element) {
+      if (this.targets.has(target)) this.callback([], this);
+    }
+  }
+
+  const requestFrame = vi.fn((callback: FrameRequestCallback) => {
+    frameId += 1;
+    pendingFrame = { id: frameId, callback };
+    return frameId;
+  });
+  const cancelFrame = vi.fn((id: number) => {
+    if (pendingFrame?.id === id) pendingFrame = undefined;
+  });
+
+  vi.stubGlobal("ResizeObserver", TestResizeObserver);
+  vi.stubGlobal("requestAnimationFrame", requestFrame);
+  vi.stubGlobal("cancelAnimationFrame", cancelFrame);
+
+  return {
+    getObserver: () => observers[observers.length - 1],
+    requestFrame,
+    cancelFrame,
+    flushFrame: () => {
+      const frame = pendingFrame;
+      expect(frame).toBeDefined();
+      pendingFrame = undefined;
+      act(() => frame?.callback(0));
+    },
+  };
+}
+
+const observedItems = ["A", "B", "C"];
+const getObservedItemKey = (item: string) => item;
+
+function ObservedList() {
+  const { containerRef, visibleItems, registerItem, registerMeasureItem } = useFitList({
+    items: observedItems,
+    getItemKey: getObservedItemKey,
+    disclosureWidth: 40,
+  });
+
+  return (
+    <div ref={containerRef} data-testid="observed-container">
+      <div data-testid="visible-items">
+        {visibleItems.map((item) => (
+          <span key={item} ref={registerItem(item)} data-testid={`live-${item}`}>
+            {item}
+          </span>
+        ))}
+      </div>
+      {observedItems.map((item) => (
+        <span key={item} ref={registerMeasureItem(item)} data-testid={`measure-${item}`}>
+          {item}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 describe("useFitList", () => {
@@ -441,5 +523,144 @@ describe("useFitList", () => {
 
     rerender({ spacing: 12 });
     expect(cancelFrame).toHaveBeenCalledWith(123);
+  });
+
+  it("recalculates when a measurement node changes width without a container resize", () => {
+    const { getObserver, flushFrame } = mockResizeObserver();
+    const { getByTestId } = render(<ObservedList />);
+    const observer = getObserver();
+    const container = getByTestId("observed-container");
+    const measurementNodes = observedItems.map((item) => getByTestId(`measure-${item}`));
+    const measureB = getByTestId("measure-B");
+
+    expect(observer.targets.has(container)).toBe(true);
+    for (const node of measurementNodes) {
+      expect(observer.targets.get(node)).toEqual({ box: "border-box" });
+      Object.defineProperty(node, "offsetWidth", { configurable: true, value: 80 });
+    }
+    expect(observer.targets.has(getByTestId("live-A"))).toBe(false);
+
+    observer.notify(measureB);
+    flushFrame();
+    expect(getByTestId("visible-items").textContent).toBe("AB");
+
+    Object.defineProperty(measureB, "offsetWidth", { configurable: true, value: 100 });
+    observer.notify(measureB);
+    flushFrame();
+    expect(getByTestId("visible-items").textContent).toBe("A");
+
+    Object.defineProperty(measureB, "offsetWidth", { configurable: true, value: 80 });
+    observer.notify(measureB);
+    flushFrame();
+    expect(getByTestId("visible-items").textContent).toBe("AB");
+    expect(container.clientWidth).toBe(220);
+  });
+
+  it("observes late registrations, replacements, and live item fallbacks", () => {
+    const { getObserver, flushFrame, requestFrame } = mockResizeObserver();
+    const { result, rerender } = renderHook(
+      ({ items }: { items: string[] }) =>
+        useFitList({
+          items,
+          getItemKey: getObservedItemKey,
+          disclosureWidth: 40,
+          estimateItemWidth: 80,
+        }),
+      { initialProps: { items: observedItems } },
+    );
+    result.current.containerRef.current = createContainer(220);
+    rerender({ items: [...observedItems] });
+    const observer = getObserver();
+    const live = createItemNode(80);
+    const measure = createItemNode(80);
+    const replacement = createItemNode(100);
+
+    act(() => {
+      result.current.registerItem("B")(live);
+      result.current.recompute();
+    });
+    expect(observer.targets.get(live)).toEqual({ box: "border-box" });
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+
+    act(() => result.current.registerMeasureItem("B")(measure));
+    expect(observer.targets.has(live)).toBe(false);
+    expect(observer.targets.has(measure)).toBe(true);
+
+    act(() => result.current.registerMeasureItem("B")(replacement));
+    expect(observer.targets.has(measure)).toBe(false);
+    expect(observer.targets.has(replacement)).toBe(true);
+    observer.notify(measure);
+    expect(requestFrame).not.toHaveBeenCalled();
+
+    observer.notify(replacement);
+    flushFrame();
+    expect(result.current.visibleItems).toEqual(["A"]);
+
+    act(() => result.current.registerMeasureItem("B")(null));
+    expect(observer.targets.has(replacement)).toBe(false);
+    expect(observer.targets.has(live)).toBe(true);
+    observer.notify(live);
+    flushFrame();
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+
+    act(() => result.current.registerItem("B")(null));
+    expect(observer.targets.has(live)).toBe(false);
+  });
+
+  it("observes only the container in estimated mode and restores item observation in actual mode", () => {
+    const { getObserver } = mockResizeObserver();
+    const { result, rerender } = renderHook(
+      ({ mode }: { mode: FitListMeasurementMode }) =>
+        useFitList({
+          items: observedItems,
+          getItemKey: getObservedItemKey,
+          measurementMode: mode,
+          estimateItemWidth: 80,
+          disclosureWidth: 40,
+        }),
+      { initialProps: { mode: "estimated" } },
+    );
+    const container = createContainer(220);
+    const measure = createItemNode(80);
+    const live = createItemNode(80);
+
+    act(() => {
+      result.current.containerRef.current = container;
+      result.current.registerMeasureItem("A")(measure);
+    });
+    rerender({ mode: "actual" });
+    const actualObserver = getObserver();
+    expect(actualObserver.targets.has(measure)).toBe(true);
+
+    rerender({ mode: "estimated" });
+    const estimatedObserver = getObserver();
+    expect(actualObserver.disconnect).toHaveBeenCalledTimes(1);
+    expect([...estimatedObserver.targets.keys()]).toEqual([container]);
+
+    act(() => result.current.registerItem("B")(live));
+    expect([...estimatedObserver.targets.keys()]).toEqual([container]);
+
+    rerender({ mode: "actual" });
+    const nextActualObserver = getObserver();
+    expect(estimatedObserver.disconnect).toHaveBeenCalledTimes(1);
+    expect(nextActualObserver.targets.has(container)).toBe(true);
+    expect(nextActualObserver.targets.has(measure)).toBe(true);
+    expect(nextActualObserver.targets.has(live)).toBe(true);
+  });
+
+  it("coalesces resize notifications and cancels pending item recomputes on unmount", () => {
+    const { getObserver, requestFrame, cancelFrame } = mockResizeObserver();
+    const { getByTestId, unmount } = render(<ObservedList />);
+    const observer = getObserver();
+
+    observer.notify(getByTestId("measure-A"));
+    observer.notify(getByTestId("measure-B"));
+    expect(requestFrame).toHaveBeenCalledTimes(2);
+    expect(cancelFrame).toHaveBeenCalledWith(1);
+
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledTimes(1);
+    expect(observer.targets.size).toBe(0);
+    expect(cancelFrame).toHaveBeenCalledWith(2);
   });
 });
