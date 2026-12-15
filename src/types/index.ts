@@ -60,7 +60,7 @@ export type FitListDisclosureRenderArgs<T = unknown> = {
  * Options accepted by {@link useFitList}.
  */
 export type UseFitListOptions<T> = {
-  /** Source items that should be measured and rendered into the fit calculation. */
+  /** Source items to measure and render. */
   items: readonly T[];
   /** Returns a stable React key for each item. */
   getItemKey: (item: T, index: number) => React.Key;
@@ -71,8 +71,9 @@ export type UseFitListOptions<T> = {
   /** Maximum number of items allowed in the closed list, including before measurement. */
   maxVisibleItems?: number;
   /**
-   * Keeps disclosure space reserved even when all items currently fit. Useful
-   * when you want layout to stay stable while container width changes.
+   * Keeps disclosure space reserved even when all items fit, using the width
+   * calculated for a hidden count of zero. Useful for keeping layout stable
+   * while container width changes.
    */
   reserveDisclosureSpace?: boolean;
   /**
@@ -95,7 +96,8 @@ export type UseFitListOptions<T> = {
   onOpenChange?: (open: boolean) => void;
   /**
    * Optional callback used to measure the disclosure width for a given hidden
-   * count. This is useful when the default disclosure label changes size.
+   * count (including zero when reserving disclosure space). Useful when the
+   * disclosure label changes size. Prefer `disclosureWidth` for a fixed size.
    */
   measureDisclosureWidth?: (hiddenCount: number) => number;
 };
@@ -139,11 +141,7 @@ export type UseFitListResult<T> = {
 /**
  * Props accepted by the {@link FitList} component.
  */
-export type FitListProps<T> = {
-  /** Items to render. */
-  items: readonly T[];
-  /** Returns a stable React key for each item. */
-  getItemKey: (item: T, index: number) => React.Key;
+export type FitListProps<T> = UseFitListOptions<T> & {
   /** Renders a single item in the list. */
   renderItem: (item: T, index: number) => React.ReactNode;
   /**
@@ -179,35 +177,6 @@ export type FitListProps<T> = {
   sizerClassName?: string;
   /** Content rendered when `items` is empty. Defaults to `null`. */
   emptyFallback?: React.ReactNode;
-  /** Horizontal spacing, in pixels, between items and the disclosure. Negative values are clamped to `0`. */
-  spacing?: number;
-  /** Which side should be trimmed first when there is not enough room. */
-  trimFrom?: TrimFrom;
   /** Controls whether the disclosure stays pinned to the row edge or sits next to the trimmed side. */
   disclosurePlacement?: DisclosurePlacement;
-  /** Maximum number of items allowed in the closed list, including before measurement. */
-  maxVisibleItems?: number;
-  /**
-   * Keeps disclosure space reserved even when everything fits, using the width
-   * calculated for a hidden count of zero.
-   */
-  reserveDisclosureSpace?: boolean;
-  /** Fixed disclosure width in pixels. */
-  disclosureWidth?: number;
-  /**
-   * Optional callback used to measure a custom disclosure width for a given
-   * hidden count (including zero when reserving disclosure space). Prefer
-   * `disclosureWidth` when the control size is fixed.
-   */
-  measureDisclosureWidth?: (hiddenCount: number) => number;
-  /** Estimated item width used in `"estimated"` mode. */
-  estimateItemWidth?: number | ((item: T, index: number) => number);
-  /** Strategy used to determine widths. */
-  measurementMode?: FitListMeasurementMode;
-  /** Controlled open state. */
-  open?: boolean;
-  /** Uncontrolled initial open state. */
-  defaultOpen?: boolean;
-  /** Called whenever open state changes. */
-  onOpenChange?: (open: boolean) => void;
 };
