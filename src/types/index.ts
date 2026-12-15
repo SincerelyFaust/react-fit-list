@@ -68,7 +68,7 @@ export type UseFitListOptions<T> = {
   spacing?: number;
   /** Which side should be trimmed first when the content overflows. */
   trimFrom?: TrimFrom;
-  /** Maximum number of items allowed in the closed list, even when more fit. */
+  /** Maximum number of items allowed in the closed list, including before measurement. */
   maxVisibleItems?: number;
   /**
    * Keeps disclosure space reserved even when all items currently fit. Useful
@@ -185,7 +185,7 @@ export type FitListProps<T> = {
   trimFrom?: TrimFrom;
   /** Controls whether the disclosure stays pinned to the row edge or sits next to the trimmed side. */
   disclosurePlacement?: DisclosurePlacement;
-  /** Maximum number of items allowed in the closed list, even when more fit. */
+  /** Maximum number of items allowed in the closed list, including before measurement. */
   maxVisibleItems?: number;
   /**
    * Keeps disclosure space reserved even when everything fits, using the width

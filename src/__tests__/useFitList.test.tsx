@@ -524,6 +524,69 @@ describe("useFitList", () => {
     expect(measureDisclosureWidth).not.toHaveBeenCalled();
   });
 
+  it("applies and normalizes maxVisibleItems without a container", () => {
+    const { result, rerender } = renderHook(
+      ({ maxVisibleItems }: { maxVisibleItems?: number }) =>
+        useFitList({
+          items: observedItems,
+          getItemKey: getObservedItemKey,
+          trimFrom: "start",
+          maxVisibleItems,
+        }),
+      { initialProps: { maxVisibleItems: 2 } },
+    );
+
+    expect(result.current.visibleItems).toEqual(["B", "C"]);
+    expect(result.current.closedHiddenItems).toEqual(["A"]);
+
+    rerender({ maxVisibleItems: 1.9 });
+    expect(result.current.visibleItems).toEqual(["C"]);
+
+    rerender({ maxVisibleItems: -1 });
+    expect(result.current.visibleItems).toEqual([]);
+
+    rerender({ maxVisibleItems: 10 });
+    expect(result.current.visibleItems).toEqual(observedItems);
+
+    rerender({ maxVisibleItems: Number.NaN });
+    expect(result.current.visibleItems).toEqual(observedItems);
+
+    rerender({ maxVisibleItems: Number.POSITIVE_INFINITY });
+    expect(result.current.visibleItems).toEqual(observedItems);
+  });
+
+  it("respects maxVisibleItems at zero width and refits when measurable again", () => {
+    const { result } = renderHook(() =>
+      useFitList({
+        items: observedItems,
+        getItemKey: getObservedItemKey,
+        measurementMode: "estimated",
+        estimateItemWidth: 80,
+        disclosureWidth: 40,
+        maxVisibleItems: 2,
+      }),
+    );
+
+    act(() => {
+      result.current.containerRef.current = createContainer(128);
+      result.current.recompute();
+    });
+    expect(result.current.visibleItems).toEqual(["A"]);
+
+    act(() => {
+      result.current.containerRef.current = createContainer(0);
+      result.current.recompute();
+    });
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+    expect(result.current.closedHiddenCount).toBe(1);
+
+    act(() => {
+      result.current.containerRef.current = createContainer(220);
+      result.current.recompute();
+    });
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+  });
+
   it("preserves the unmeasurable zero-width container fallback", () => {
     const { result } = renderHook(() =>
       useFitList({

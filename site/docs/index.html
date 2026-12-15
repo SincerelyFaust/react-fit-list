@@ -836,9 +836,11 @@ export function HeadlessExample() {
               <h2>SSR and hydration</h2>
               <p>
                 On the server, react-fit-list renders from the data you provide. It measures the
-                container after hydration in the browser. Estimated mode uses the supplied item
-                widths once the container can be measured; it does not determine the server-side
-                container width.
+                container after hydration in the browser. Before measurement (including when the
+                container has zero width), the closed list includes all items up to
+                <code>maxVisibleItems</code>, if provided. An open list still includes all items.
+                Estimated mode uses the supplied item widths once the container can be measured; it
+                does not determine the server-side container width.
               </p>
             </section>
             <section id="development">

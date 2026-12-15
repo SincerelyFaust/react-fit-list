@@ -71,7 +71,13 @@ export function useFitListInternal<T>(
   const measureNodeMap = useRef(new Map<React.Key, HTMLElement>());
   const animationFrameRef = useRef<number | null>(null);
   const itemObserverRef = useRef<ResizeObserver | null>(null);
-  const [visibleCount, setVisibleCount] = useState(items.length);
+  const largestAllowedCount = Math.min(
+    items.length,
+    typeof maxVisibleItems === "number" && Number.isFinite(maxVisibleItems)
+      ? Math.max(0, Math.floor(maxVisibleItems))
+      : items.length,
+  );
+  const [visibleCount, setVisibleCount] = useState(largestAllowedCount);
   const [isOpen, setOpen] = useControllableState<boolean>({
     value: open,
     defaultValue: defaultOpen,
@@ -85,13 +91,13 @@ export function useFitListInternal<T>(
   const compute = useCallback(() => {
     const container = containerRef.current;
     if (!container) {
-      setVisibleCount(items.length);
+      setVisibleCount(largestAllowedCount);
       return;
     }
 
     const clientWidth = container.clientWidth;
     if (!clientWidth) {
-      setVisibleCount(items.length);
+      setVisibleCount(largestAllowedCount);
       return;
     }
 
@@ -109,12 +115,6 @@ export function useFitListInternal<T>(
       return getEstimatedWidth(item, index, estimateItemWidth, 96);
     });
 
-    const largestAllowedCount = Math.min(
-      items.length,
-      typeof maxVisibleItems === "number" && Number.isFinite(maxVisibleItems)
-        ? Math.max(0, Math.floor(maxVisibleItems))
-        : items.length,
-    );
     // If even the disclosure cannot fit, keep all items in the overflow.
     let nextVisible = 0;
 
@@ -189,7 +189,7 @@ export function useFitListInternal<T>(
     getItemKey,
     items,
     measurementMode,
-    maxVisibleItems,
+    largestAllowedCount,
     measureDisclosureWidth,
     normalizedDisclosureWidth,
     reserveDisclosureSpace,
@@ -292,7 +292,7 @@ export function useFitListInternal<T>(
     disclosureRef.current = node;
   }, []);
 
-  const clampedVisibleCount = Math.max(0, Math.min(visibleCount, items.length));
+  const clampedVisibleCount = Math.max(0, Math.min(visibleCount, largestAllowedCount));
 
   const closedVisibleItems = useMemo(() => {
     if (trimFrom === "end") return items.slice(0, clampedVisibleCount);
