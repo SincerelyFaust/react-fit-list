@@ -348,8 +348,11 @@ export function Example() {
                       <td><code>false</code></td>
                       <td>
                         Reserve room for the disclosure even when everything fits. A fixed
-                        <code>disclosureWidth</code> sets the reserved wrapper width; otherwise the
-                        built-in disclosure uses a hidden button for automatic sizing.
+                        <code>disclosureWidth</code> sets the reserved wrapper width. With a
+                        measurement callback, the reserved width is calculated for a hidden count of
+                        zero. The built-in disclosure otherwise uses a hidden button; custom
+                        disclosures without a callback reserve the initial estimate or the last
+                        measured width.
                       </td>
                     </tr>
                     <tr>
@@ -802,8 +805,13 @@ export function HeadlessExample() {
                 <strong>Custom widths</strong>
                 <p>
                   If a custom disclosure has a fixed size, set <code>disclosureWidth</code>. Use
-                  <code>measureDisclosureWidth</code> for a count-dependent width. Negative
-                  <code>spacing</code> values are clamped to zero.
+                  <code>measureDisclosureWidth</code> for a count-dependent width. Include the width
+                  for a hidden count of zero if reserving disclosure space. Without either width
+                  option, the component starts with a 44px estimate when the disclosure has not been
+                  measured, then recalculates when overflow first appears using the rendered
+                  wrapper. Automatic sizing is approximate for count-dependent widths: the component
+                  does not mount hidden copies of custom disclosures or repeatedly refit for every
+                  count change. Negative <code>spacing</code> values are clamped to zero.
                 </p>
               </aside>
             </section>

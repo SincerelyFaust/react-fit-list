@@ -40,21 +40,30 @@ function getEstimatedWidth<T>(
  * });
  * ```
  */
-export function useFitList<T>({
-  items,
-  getItemKey,
-  reserveDisclosureSpace = false,
-  disclosureWidth,
-  spacing = 8,
-  trimFrom = "end",
-  maxVisibleItems,
-  estimateItemWidth,
-  measurementMode = "actual",
-  open,
-  defaultOpen = false,
-  onOpenChange,
-  measureDisclosureWidth,
-}: UseFitListOptions<T>): UseFitListResult<T> {
+export function useFitList<T>(options: UseFitListOptions<T>): UseFitListResult<T> {
+  return useFitListInternal(options);
+}
+
+// The component can reuse the selected reservation width without exposing it
+// through the public hook or invoking the measurement callback during render.
+export function useFitListInternal<T>(
+  {
+    items,
+    getItemKey,
+    reserveDisclosureSpace = false,
+    disclosureWidth,
+    spacing = 8,
+    trimFrom = "end",
+    maxVisibleItems,
+    estimateItemWidth,
+    measurementMode = "actual",
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    measureDisclosureWidth,
+  }: UseFitListOptions<T>,
+  onReservedDisclosureWidth?: (width: number) => void,
+): UseFitListResult<T> {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const disclosureRef = useRef<HTMLElement | null>(null);
   const itemNodeMap = useRef(new Map<React.Key, HTMLElement>());
@@ -124,6 +133,17 @@ export function useFitList<T>({
       return prefixWidths[items.length] - prefixWidths[startIndex];
     };
 
+    const automaticDisclosureWidth =
+      normalizedDisclosureWidth === undefined && !measureDisclosureWidth
+        ? toNonNegativeNumber(disclosureRef.current?.offsetWidth, 44)
+        : undefined;
+
+    // Remember automatic widths while overflowing as well: removing items can
+    // replace the real disclosure with its placeholder before the next compute.
+    if (reserveDisclosureSpace && automaticDisclosureWidth !== undefined) {
+      onReservedDisclosureWidth?.(automaticDisclosureWidth);
+    }
+
     const getDisclosureWidth = (hiddenCount: number) => {
       const needsDisclosure = hiddenCount > 0 || reserveDisclosureSpace;
       if (!needsDisclosure) return 0;
@@ -136,7 +156,7 @@ export function useFitList<T>({
         return toNonNegativeNumber(measureDisclosureWidth(hiddenCount), 44);
       }
 
-      return toNonNegativeNumber(disclosureRef.current?.offsetWidth, 44);
+      return automaticDisclosureWidth ?? 44;
     };
 
     // Walk down from the maximum allowed visible count until the row fits.
@@ -154,6 +174,9 @@ export function useFitList<T>({
 
       if (total <= containerWidth) {
         nextVisible = count;
+        if (hiddenCount === 0 && reserveDisclosureSpace && automaticDisclosureWidth === undefined) {
+          onReservedDisclosureWidth?.(currentDisclosureWidth);
+        }
         break;
       }
     }
@@ -170,6 +193,7 @@ export function useFitList<T>({
     measureDisclosureWidth,
     normalizedDisclosureWidth,
     reserveDisclosureSpace,
+    onReservedDisclosureWidth,
   ]);
 
   const requestRecompute = useCallback(() => {

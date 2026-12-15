@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { useFitList } from "../hooks/useFitList";
+import { useFitListInternal } from "../hooks/useFitList";
 import type { FitListDisclosureRenderArgs, FitListProps } from "../types";
 
 function mergeClassNames(...classNames: Array<string | undefined>) {
@@ -68,6 +68,11 @@ export function FitList<T>({
 }: FitListProps<T>) {
   const disclosureMeasureRef = React.useRef<HTMLButtonElement | null>(null);
   const isDefaultDisclosureRenderer = renderDisclosure === defaultDisclosure;
+  const [measuredReservationWidth, setMeasuredReservationWidth] = React.useState(44);
+  const usesMeasuredReservation =
+    reserveDisclosureSpace &&
+    typeof disclosureWidth !== "number" &&
+    (!isDefaultDisclosureRenderer || measureCustomDisclosureWidth !== undefined);
   const normalizedSpacing =
     typeof spacing === "number" && Number.isFinite(spacing) ? Math.max(0, spacing) : 8;
 
@@ -112,24 +117,42 @@ export function FitList<T>({
     isOpen,
     setOpen,
     toggleOpen,
-  } = useFitList({
-    items,
-    getItemKey,
-    spacing: normalizedSpacing,
-    trimFrom,
-    maxVisibleItems,
-    reserveDisclosureSpace,
-    disclosureWidth,
-    estimateItemWidth,
-    measurementMode,
-    open,
-    defaultOpen,
-    onOpenChange,
-    measureDisclosureWidth:
-      isDefaultDisclosureRenderer || measureCustomDisclosureWidth
-        ? measureDisclosureWidth
-        : undefined,
-  });
+    recompute,
+  } = useFitListInternal(
+    {
+      items,
+      getItemKey,
+      spacing: normalizedSpacing,
+      trimFrom,
+      maxVisibleItems,
+      reserveDisclosureSpace,
+      disclosureWidth,
+      estimateItemWidth,
+      measurementMode,
+      open,
+      defaultOpen,
+      onOpenChange,
+      measureDisclosureWidth:
+        isDefaultDisclosureRenderer || measureCustomDisclosureWidth
+          ? measureDisclosureWidth
+          : undefined,
+    },
+    usesMeasuredReservation ? setMeasuredReservationWidth : undefined,
+  );
+
+  const usesAutomaticCustomWidth =
+    !isDefaultDisclosureRenderer &&
+    typeof disclosureWidth !== "number" &&
+    !measureCustomDisclosureWidth;
+
+  // Once overflow appears, the real custom control can replace the initial
+  // width estimate. Do not retry on every hidden-count change: arbitrary custom
+  // labels can alternate between widths and cause a feedback loop.
+  React.useEffect(() => {
+    if (usesAutomaticCustomWidth && isOverflowing) {
+      recompute();
+    }
+  }, [usesAutomaticCustomWidth, isOverflowing, recompute]);
 
   const visibleEntries = React.useMemo(() => {
     if (isOpen) {
@@ -181,10 +204,14 @@ export function FitList<T>({
   const shouldRenderDisclosure = isOverflowing || reserveDisclosureSpace;
 
   const reservedDisclosureWidth =
-    !isOverflowing && typeof disclosureWidth === "number"
-      ? Number.isFinite(disclosureWidth)
-        ? Math.max(0, disclosureWidth)
-        : 0
+    !isOverflowing && reserveDisclosureSpace
+      ? typeof disclosureWidth === "number"
+        ? Number.isFinite(disclosureWidth)
+          ? Math.max(0, disclosureWidth)
+          : 0
+        : usesMeasuredReservation
+          ? measuredReservationWidth
+          : undefined
       : undefined;
   const shouldRenderDefaultPlaceholder =
     isDefaultDisclosureRenderer &&

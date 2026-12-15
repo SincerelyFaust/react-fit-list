@@ -371,6 +371,136 @@ describe("FitList", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("recalculates using the actual custom disclosure when overflow first appears", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("custom-disclosure") ? 100 : 0;
+    });
+
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        renderDisclosure={({ hiddenCount }) => <span>More {hiddenCount}</span>}
+        disclosureWrapperProps={{ className: "custom-disclosure" }}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("AMore 3");
+    expect(container.querySelectorAll(".custom-disclosure")).toHaveLength(1);
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("does not repeatedly refit automatic disclosures with alternating count-dependent widths", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.classList.contains("custom-disclosure")) return 0;
+      return this.textContent === "+2" ? 100 : 40;
+    });
+
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        renderDisclosure={({ hiddenCount }) => <span>+{hiddenCount}</span>}
+        disclosureWrapperProps={{ className: "custom-disclosure" }}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("A+3");
+  });
+
+  it("uses the calculated callback width for the reserved disclosure placeholder", () => {
+    const props: FitListProps<string> = {
+      items: ["A", "B"],
+      getItemKey: (item) => item,
+      renderItem: (item) => <span>{item}</span>,
+      renderDisclosure: ({ hiddenCount }) => <span>More {hiddenCount}</span>,
+      measurementMode: "estimated",
+      estimateItemWidth: 60,
+      reserveDisclosureSpace: true,
+      measureDisclosureWidth: (hiddenCount) => (hiddenCount === 0 ? 70 : 40),
+      disclosureWrapperProps: { title: "reserved" },
+    };
+    const { container, rerender } = render(<FitList {...props} />);
+
+    const wrapper = screen.getByTitle("reserved");
+    expect(wrapper.style.width).toBe("70px");
+    expect(wrapper.style.boxSizing).toBe("border-box");
+    expect(wrapper.style.visibility).toBe("hidden");
+    expect(container.firstElementChild?.textContent).toBe("AB+0");
+
+    rerender(<FitList {...props} items={["A", "B", "C", "D"]} />);
+    expect(wrapper.style.width).toBe("");
+    expect(wrapper.style.visibility).toBe("visible");
+    expect(container.firstElementChild?.textContent).toBe("ABMore 2");
+
+    rerender(<FitList {...props} measureDisclosureWidth={() => 50} />);
+    expect(wrapper.style.width).toBe("50px");
+    expect(wrapper.style.visibility).toBe("hidden");
+  });
+
+  it("preserves fixed width precedence over the reservation measurement callback", () => {
+    const measureDisclosureWidth = vi.fn(() => 100);
+    render(
+      <FitList
+        items={["A", "B"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        renderDisclosure={() => <span>More</span>}
+        measurementMode="estimated"
+        estimateItemWidth={60}
+        reserveDisclosureSpace
+        disclosureWidth={70}
+        measureDisclosureWidth={measureDisclosureWidth}
+        disclosureWrapperProps={{ title: "reserved" }}
+      />,
+    );
+
+    expect(screen.getByTitle("reserved").style.width).toBe("70px");
+    expect(measureDisclosureWidth).not.toHaveBeenCalled();
+  });
+
+  it("reserves the last fitted automatic custom width when all items fit again", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.classList.contains("custom-disclosure")) return 0;
+      return this.style.width ? parseFloat(this.style.width) : 60;
+    });
+
+    const props: FitListProps<string> = {
+      items: ["A", "B"],
+      getItemKey: (item) => item,
+      renderItem: (item) => <span>{item}</span>,
+      renderDisclosure: ({ hiddenCount }) => <span>More {hiddenCount}</span>,
+      measurementMode: "estimated",
+      estimateItemWidth: 60,
+      reserveDisclosureSpace: true,
+      disclosureWrapperProps: { className: "custom-disclosure", title: "reserved" },
+    };
+    const { rerender } = render(<FitList {...props} />);
+    const wrapper = screen.getByTitle("reserved");
+    expect(wrapper.style.width).toBe("44px");
+    expect(wrapper.style.visibility).toBe("hidden");
+
+    rerender(<FitList {...props} items={["A", "B", "C", "D"]} />);
+    expect(wrapper.style.width).toBe("");
+    expect(wrapper.style.visibility).toBe("visible");
+
+    rerender(<FitList {...props} />);
+    expect(wrapper.style.width).toBe("60px");
+    expect(wrapper.style.visibility).toBe("hidden");
+  });
+
   it("uses a custom disclosure width measurement callback", () => {
     const { container } = render(
       <FitList

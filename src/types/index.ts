@@ -187,13 +187,17 @@ export type FitListProps<T> = {
   disclosurePlacement?: DisclosurePlacement;
   /** Maximum number of items allowed in the closed list, even when more fit. */
   maxVisibleItems?: number;
-  /** Keeps disclosure space reserved even when everything fits. */
+  /**
+   * Keeps disclosure space reserved even when everything fits, using the width
+   * calculated for a hidden count of zero.
+   */
   reserveDisclosureSpace?: boolean;
   /** Fixed disclosure width in pixels. */
   disclosureWidth?: number;
   /**
    * Optional callback used to measure a custom disclosure width for a given
-   * hidden count. Prefer `disclosureWidth` when the control size is fixed.
+   * hidden count (including zero when reserving disclosure space). Prefer
+   * `disclosureWidth` when the control size is fixed.
    */
   measureDisclosureWidth?: (hiddenCount: number) => number;
   /** Estimated item width used in `"estimated"` mode. */
