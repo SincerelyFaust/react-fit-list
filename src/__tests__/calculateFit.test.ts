@@ -83,6 +83,49 @@ describe("calculateFit", () => {
     expect(getDisclosureWidth.mock.calls).toEqual([[1], [2], [3]]);
   });
 
+  it("skips impossible internal disclosure measurements but preserves candidate order", () => {
+    const getDisclosureWidth = vi.fn((hiddenCount: number) => (hiddenCount === 8 ? 50 : 20));
+
+    expect(
+      fit({
+        itemWidths: Array.from({ length: 10 }, () => 80),
+        largestAllowedCount: 10,
+        getDisclosureWidth,
+        skipImpossibleDisclosureMeasurements: true,
+      }),
+    ).toEqual({ visibleCount: 1 });
+    expect(getDisclosureWidth.mock.calls).toEqual([[8], [9]]);
+  });
+
+  it("measures exact lower-bound candidates, including reserved space", () => {
+    const getDisclosureWidth = vi.fn((_hiddenCount: number) => 0);
+    expect(
+      fit({
+        containerWidth: 264,
+        reserveDisclosureSpace: true,
+        getDisclosureWidth,
+        skipImpossibleDisclosureMeasurements: true,
+      }),
+    ).toEqual({ visibleCount: 3, reservedDisclosureWidth: 0 });
+    expect(getDisclosureWidth.mock.calls).toEqual([[0]]);
+  });
+
+  it("preserves nonmonotonic disclosure widths and fractional start trimming", () => {
+    const getDisclosureWidth = vi.fn((hiddenCount: number) => (hiddenCount === 2 ? 80 : 5));
+    expect(
+      fit({
+        itemWidths: [100, 30.5, 30.5, 30.5, 30.5],
+        largestAllowedCount: 5,
+        containerWidth: 97,
+        spacing: 0,
+        trimFrom: "start",
+        getDisclosureWidth,
+        skipImpossibleDisclosureMeasurements: true,
+      }),
+    ).toEqual({ visibleCount: 2 });
+    expect(getDisclosureWidth.mock.calls).toEqual([[2], [3]]);
+  });
+
   it("preserves fractional width boundaries", () => {
     const options = { itemWidths: [49.5, 49.5], largestAllowedCount: 2, spacing: 0 };
 

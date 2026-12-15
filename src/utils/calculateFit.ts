@@ -8,6 +8,7 @@ type CalculateFitOptions = {
   trimFrom: TrimFrom;
   reserveDisclosureSpace: boolean;
   getDisclosureWidth: (hiddenCount: number) => number;
+  skipImpossibleDisclosureMeasurements?: boolean;
 };
 
 type FitResult = {
@@ -25,6 +26,7 @@ export function calculateFit({
   trimFrom,
   reserveDisclosureSpace,
   getDisclosureWidth,
+  skipImpossibleDisclosureMeasurements = false,
 }: CalculateFitOptions): FitResult {
   const prefixWidths = [0];
   let totalItemWidth = 0;
@@ -50,9 +52,15 @@ export function calculateFit({
     const itemsWidth = getVisibleItemsWidth(count);
     const itemsGap = count > 1 ? spacing * (count - 1) : 0;
     const needsDisclosure = hiddenCount > 0 || reserveDisclosureSpace;
-    const currentDisclosureWidth = needsDisclosure ? getDisclosureWidth(hiddenCount) : 0;
     const disclosureGap = needsDisclosure && count > 0 ? spacing : 0;
-    const total = itemsWidth + itemsGap + disclosureGap + currentDisclosureWidth;
+    const minimumWidth = itemsWidth + itemsGap + disclosureGap;
+
+    // A nonnegative disclosure width cannot make an already-too-wide row fit.
+    // Only opt in for internal measurements, preserving user callback calls.
+    if (skipImpossibleDisclosureMeasurements && minimumWidth > containerWidth) continue;
+
+    const currentDisclosureWidth = needsDisclosure ? getDisclosureWidth(hiddenCount) : 0;
+    const total = minimumWidth + currentDisclosureWidth;
 
     if (total <= containerWidth) {
       return hiddenCount === 0 && reserveDisclosureSpace

@@ -65,6 +65,7 @@ export function useFitListInternal<T>(
     measureDisclosureWidth,
   }: UseFitListOptions<T>,
   onReservedDisclosureWidth?: (width: number) => void,
+  skipImpossibleDisclosureMeasurements = false,
 ): UseFitListResult<T> {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const disclosureRef = useRef<HTMLElement | null>(null);
@@ -150,6 +151,7 @@ export function useFitListInternal<T>(
       trimFrom,
       reserveDisclosureSpace,
       getDisclosureWidth,
+      skipImpossibleDisclosureMeasurements,
     });
 
     if (reservedDisclosureWidth !== undefined && automaticDisclosureWidth === undefined) {
@@ -169,6 +171,7 @@ export function useFitListInternal<T>(
     normalizedDisclosureWidth,
     reserveDisclosureSpace,
     onReservedDisclosureWidth,
+    skipImpossibleDisclosureMeasurements,
   ]);
 
   const { registerItem, registerMeasureItem } = useMeasurementLifecycle({

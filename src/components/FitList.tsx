@@ -128,6 +128,10 @@ export function FitList<T>({
     typeof disclosureWidth !== "number" &&
     (!isDefaultDisclosureRenderer || measureCustomDisclosureWidth !== undefined);
   const normalizedSpacing = toNonNegativeNumber(spacing, DEFAULT_SPACING);
+  const skipImpossibleDisclosureMeasurements =
+    isDefaultDisclosureRenderer &&
+    typeof disclosureWidth !== "number" &&
+    !measureCustomDisclosureWidth;
 
   const measureDisclosureWidth = React.useCallback(
     (hiddenCount: number) => {
@@ -191,6 +195,7 @@ export function FitList<T>({
           : undefined,
     },
     usesMeasuredReservation ? setMeasuredReservationWidth : undefined,
+    skipImpossibleDisclosureMeasurements,
   );
 
   const usesAutomaticCustomWidth =

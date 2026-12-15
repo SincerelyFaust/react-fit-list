@@ -183,6 +183,49 @@ describe("FitList", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("only measures potentially fitting built-in disclosure labels", () => {
+    const measuredLabels: string[] = [];
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.classList.contains("disclosure")) return 0;
+      const label = this.textContent ?? "";
+      measuredLabels.push(label);
+      return label === "+8" ? 50 : 20;
+    });
+
+    const { container } = render(
+      <FitList
+        items={Array.from({ length: 10 }, (_, index) => String(index))}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        disclosureClassName="disclosure"
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("0+9");
+    expect([...new Set(measuredLabels)]).toEqual(["+8", "+9"]);
+  });
+
+  it("preserves consumer disclosure measurement calls for impossible candidates", () => {
+    const measureDisclosureWidth = vi.fn((_hiddenCount: number) => 40);
+    const { container } = render(
+      <FitList
+        items={["A", "B", "C", "D"]}
+        getItemKey={(item) => item}
+        renderItem={(item) => <span>{item}</span>}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        measureDisclosureWidth={measureDisclosureWidth}
+      />,
+    );
+
+    expect(container.firstElementChild?.textContent).toBe("AB+2");
+    expect(measureDisclosureWidth.mock.calls.slice(0, 2)).toEqual([[1], [2]]);
+  });
+
   const measurementModes: FitListMeasurementMode[] = ["actual", "estimated"];
 
   it.each(measurementModes)(
