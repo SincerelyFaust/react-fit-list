@@ -171,8 +171,8 @@ export type FitListProps<T> = UseFitListOptions<T> & {
   /** Props spread onto the disclosure wrapper. */
   disclosureWrapperProps?: React.HTMLAttributes<HTMLDivElement>;
   /**
-   * Overrides the classes applied to hidden measurement nodes. In actual mode,
-   * the default combines itemClassName and the className from itemProps.
+   * Overrides the classes applied to hidden item measurement nodes in actual mode.
+   * The default combines itemClassName and the className from itemProps.
    */
   sizerClassName?: string;
   /** Content rendered when `items` is empty. Defaults to `null`. */

@@ -186,7 +186,7 @@ describe("FitList", () => {
   const measurementModes: FitListMeasurementMode[] = ["actual", "estimated"];
 
   it.each(measurementModes)(
-    "isolates hidden measurement items from interaction in %s mode",
+    "isolates the measurement tree from interaction in %s mode",
     (measurementMode) => {
       const { container } = render(
         <FitList
@@ -202,7 +202,9 @@ describe("FitList", () => {
 
       const measurementTree = container.querySelector('[aria-hidden="true"][inert]');
       expect(measurementTree).not.toBeNull();
-      expect(measurementTree?.querySelectorAll("button")).toHaveLength(3);
+      expect(measurementTree?.querySelectorAll("button")).toHaveLength(
+        measurementMode === "actual" ? 3 : 1,
+      );
       expect(screen.getByRole("button", { name: "A" }).closest("[inert]")).toBeNull();
       expect(screen.queryByRole("button", { name: "B" })).toBeNull();
 
@@ -213,6 +215,65 @@ describe("FitList", () => {
       expect(measurementTree?.hasAttribute("inert")).toBe(true);
     },
   );
+
+  it("renders only visible items in estimated mode, including when opened and closed", () => {
+    const renderItem = vi.fn((item: string) => <span>{item}</span>);
+    render(
+      <FitList
+        items={["A", "B", "C"]}
+        getItemKey={(item) => item}
+        renderItem={renderItem}
+        measurementMode="estimated"
+        estimateItemWidth={80}
+        disclosureWidth={40}
+        maxVisibleItems={1}
+        sizerClassName="sizer"
+      />,
+    );
+
+    expect(screen.getAllByText("A")).toHaveLength(1);
+    expect(screen.queryByText("B")).toBeNull();
+    expect(screen.queryByText("C")).toBeNull();
+    expect(renderItem.mock.calls.every(([item]) => item === "A")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show 2 more items" }));
+    expect(screen.getAllByText("A")).toHaveLength(1);
+    expect(screen.getAllByText("B")).toHaveLength(1);
+    expect(screen.getAllByText("C")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show fewer items" }));
+    expect(screen.getAllByText("A")).toHaveLength(1);
+    expect(screen.queryByText("B")).toBeNull();
+    expect(screen.queryByText("C")).toBeNull();
+  });
+
+  it("restores and removes measurement items when switching measurement modes", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("sizer") ? 100 : 0;
+    });
+
+    const props: FitListProps<string> = {
+      items: ["A", "B", "C", "D"],
+      getItemKey: (item) => item,
+      renderItem: (item) => <span>{item}</span>,
+      estimateItemWidth: 80,
+      disclosureWidth: 40,
+      sizerClassName: "sizer",
+    };
+    const { container, rerender } = render(<FitList {...props} measurementMode="estimated" />);
+    expect(container.firstElementChild?.textContent).toBe("AB+2");
+    expect(container.querySelectorAll(".sizer")).toHaveLength(0);
+
+    rerender(<FitList {...props} measurementMode="actual" />);
+    expect(container.firstElementChild?.textContent).toBe("A+3");
+    expect(container.querySelectorAll(".sizer")).toHaveLength(4);
+
+    rerender(<FitList {...props} measurementMode="estimated" />);
+    expect(container.firstElementChild?.textContent).toBe("AB+2");
+    expect(container.querySelectorAll(".sizer")).toHaveLength(0);
+  });
 
   it("uses fractional widths when measuring the built-in disclosure", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (

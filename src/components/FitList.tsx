@@ -327,8 +327,8 @@ export function FitList<T>({
       </div>
 
       {/*
-        Hidden measurement tree used to capture accurate intrinsic widths without
-        affecting layout or interactivity.
+        Hidden measurement tree for actual item widths and the built-in disclosure.
+        Estimated mode needs no hidden item copies.
       */}
       <div
         ref={makeMeasurementInert}
@@ -343,32 +343,30 @@ export function FitList<T>({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: normalizedSpacing }}>
-          {items.map((item, index) => {
-            const key = getItemKey(item, index);
-            const resolvedItemProps = measuredItemProps?.[index];
-            return (
-              <span
-                key={`measure:${String(key)}`}
-                ref={registerMeasureItem(key)}
-                className={
-                  sizerClassName ?? mergeClassNames(itemClassName, resolvedItemProps?.className)
-                }
-                style={
-                  measurementMode === "actual"
-                    ? {
-                        minWidth: 0,
-                        flex: "0 0 auto",
-                        whiteSpace: "nowrap",
-                        ...resolvedItemProps?.style,
-                        visibility: "hidden",
-                      }
-                    : { display: "inline-flex", whiteSpace: "nowrap" }
-                }
-              >
-                {renderItem(item, index)}
-              </span>
-            );
-          })}
+          {measurementMode === "actual"
+            ? items.map((item, index) => {
+                const key = getItemKey(item, index);
+                const resolvedItemProps = measuredItemProps?.[index];
+                return (
+                  <span
+                    key={`measure:${String(key)}`}
+                    ref={registerMeasureItem(key)}
+                    className={
+                      sizerClassName ?? mergeClassNames(itemClassName, resolvedItemProps?.className)
+                    }
+                    style={{
+                      minWidth: 0,
+                      flex: "0 0 auto",
+                      whiteSpace: "nowrap",
+                      ...resolvedItemProps?.style,
+                      visibility: "hidden",
+                    }}
+                  >
+                    {renderItem(item, index)}
+                  </span>
+                );
+              })
+            : null}
 
           {shouldRenderMeasuredDisclosure ? (
             <button

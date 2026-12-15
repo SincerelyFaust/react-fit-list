@@ -34,6 +34,19 @@ describe("FitList server rendering", () => {
     expect(html).toContain('aria-label="Show 2 more items"');
   });
 
+  it("omits hidden item copies in estimated mode before hydration", () => {
+    const html = renderToString(
+      <FitList {...props} measurementMode="estimated" maxVisibleItems={1} sizerClassName="sizer" />,
+    );
+
+    expect(html).toContain('id="visible-A"');
+    expect(html).not.toContain(">B<");
+    expect(html).not.toContain(">C<");
+    expect(html).not.toContain('class="sizer"');
+    expect(html).toContain('aria-label="Show 2 more items"');
+    expect(html).toContain('tabindex="-1"');
+  });
+
   it("renders all items while open but keeps the closed overflow available", () => {
     const html = renderToString(<FitList {...props} maxVisibleItems={0} defaultOpen />);
 
