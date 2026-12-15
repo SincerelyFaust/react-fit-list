@@ -1,6 +1,6 @@
 {
   "name": "react-fit-list",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "A headless React utility for responsive lists with customizable overflow behavior.",
   "keywords": [
     "react",
