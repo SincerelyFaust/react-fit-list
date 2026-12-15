@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+
 import { act, render, renderHook } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -84,6 +86,7 @@ function mockResizeObserver() {
   vi.stubGlobal("cancelAnimationFrame", cancelFrame);
 
   return {
+    observers,
     getObserver: () => {
       const observer = observers[observers.length - 1];
       if (!observer) throw new Error("Expected a ResizeObserver to be registered");
@@ -741,6 +744,115 @@ describe("useFitList", () => {
 
     rerender({ spacing: 12 });
     expect(cancelFrame).toHaveBeenCalledWith(123);
+  });
+
+  it("keeps resize subscriptions stable and uses the latest fitting options", () => {
+    const { observers, getObserver, requestFrame, cancelFrame, flushFrame } = mockResizeObserver();
+    const { result, rerender } = renderHook(
+      ({ width }: { width: number }) =>
+        useFitList({
+          items: observedItems,
+          getItemKey: getObservedItemKey,
+          estimateItemWidth: width,
+          disclosureWidth: 40,
+        }),
+      { initialProps: { width: 80 } },
+    );
+    const container = createContainer(220);
+    act(() => {
+      result.current.containerRef.current = container;
+    });
+    rerender({ width: 80 });
+    const observer = getObserver();
+    act(() => result.current.recompute());
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+
+    observer.notify(container);
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    rerender({ width: 100 });
+    expect(cancelFrame).toHaveBeenCalledWith(1);
+    expect(observers).toHaveLength(1);
+    expect(observer.disconnect).not.toHaveBeenCalled();
+    expect(result.current.visibleItems).toEqual(["A"]);
+
+    Object.defineProperty(container, "clientWidth", { configurable: true, value: 270 });
+    observer.notify(container);
+    flushFrame();
+    expect(result.current.visibleItems).toEqual(["A", "B"]);
+
+    Object.defineProperty(container, "clientWidth", { configurable: true, value: 330 });
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(requestFrame).toHaveBeenCalledTimes(3);
+    flushFrame();
+    expect(result.current.visibleItems).toEqual(observedItems);
+    expect(observers).toHaveLength(1);
+  });
+
+  it("rebinds observation when the committed container changes without new fitting options", () => {
+    const { observers, getObserver, flushFrame, requestFrame } = mockResizeObserver();
+    const { result, rerender, unmount } = renderHook(() =>
+      useFitList({
+        items: observedItems,
+        getItemKey: getObservedItemKey,
+        estimateItemWidth: 80,
+        disclosureWidth: 40,
+      }),
+    );
+    const first = createContainer(220);
+    const second = createContainer(270);
+    const item = createItemNode(80);
+
+    act(() => {
+      result.current.containerRef.current = first;
+      result.current.registerMeasureItem("A")(item);
+    });
+    rerender();
+    const firstObserver = getObserver();
+    expect(firstObserver.targets.has(first)).toBe(true);
+    expect(firstObserver.targets.has(item)).toBe(true);
+
+    act(() => {
+      result.current.containerRef.current = second;
+    });
+    rerender();
+    const secondObserver = getObserver();
+    expect(observers).toHaveLength(2);
+    expect(firstObserver.disconnect).toHaveBeenCalledTimes(1);
+    expect(secondObserver.targets.has(first)).toBe(false);
+    expect(secondObserver.targets.has(second)).toBe(true);
+    expect(secondObserver.targets.has(item)).toBe(true);
+    firstObserver.notify(first);
+    expect(requestFrame).not.toHaveBeenCalled();
+    secondObserver.notify(second);
+    flushFrame();
+    expect(result.current.visibleItems).toEqual(observedItems);
+
+    unmount();
+    expect(secondObserver.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("cleans up and restores observation during StrictMode effect replay", () => {
+    const { observers, getObserver, requestFrame, cancelFrame } = mockResizeObserver();
+    const { getByTestId, unmount } = render(
+      <StrictMode>
+        <ObservedList />
+      </StrictMode>,
+    );
+    const observer = getObserver();
+    expect(observer.targets.has(getByTestId("observed-container"))).toBe(true);
+    expect(observer.targets.has(getByTestId("measure-A"))).toBe(true);
+    for (const previous of observers.slice(0, -1)) {
+      expect(previous.disconnect).toHaveBeenCalledTimes(1);
+      expect(previous.targets.size).toBe(0);
+    }
+
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledTimes(1);
+    expect(cancelFrame).toHaveBeenCalledWith(1);
+    window.dispatchEvent(new Event("resize"));
+    expect(requestFrame).toHaveBeenCalledTimes(1);
   });
 
   it("recalculates when a measurement node changes width without a container resize", () => {

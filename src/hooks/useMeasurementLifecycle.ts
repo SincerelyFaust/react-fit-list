@@ -15,6 +15,12 @@ type MeasurementLifecycleOptions = {
   compute: () => void;
 };
 
+type Observation = {
+  container: HTMLDivElement;
+  measurementMode: FitListMeasurementMode;
+  observer: ResizeObserver;
+};
+
 // Owns resize subscriptions, frame scheduling and observed item registration.
 export function useMeasurementLifecycle({
   containerRef,
@@ -24,39 +30,62 @@ export function useMeasurementLifecycle({
   compute,
 }: MeasurementLifecycleOptions) {
   const animationFrameRef = useRef<number | null>(null);
-  const itemObserverRef = useRef<ResizeObserver | null>(null);
+  const observationRef = useRef<Observation | null>(null);
+  const computeRef = useRef(compute);
+
+  const cancelPendingFrame = useCallback(() => {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+  }, []);
 
   const requestRecompute = useCallback(() => {
     if (typeof window === "undefined") {
-      compute();
+      computeRef.current();
       return;
     }
 
-    if (animationFrameRef.current !== null) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-
+    cancelPendingFrame();
     animationFrameRef.current = requestAnimationFrame(() => {
       animationFrameRef.current = null;
-      compute();
+      computeRef.current();
     });
-  }, [compute]);
+  }, [cancelPendingFrame]);
 
   useIsoLayoutEffect(() => {
+    // Publish only committed calculations, not callbacks from abandoned renders.
+    computeRef.current = compute;
     compute();
-  }, [compute]);
+    return cancelPendingFrame;
+  }, [compute, cancelPendingFrame]);
 
+  const disconnectObserver = useCallback(() => {
+    const observation = observationRef.current;
+    observationRef.current = null;
+    observation?.observer.disconnect();
+  }, []);
+
+  // Check the committed container ref each render: headless consumers can replace
+  // their container without changing any fitting options.
   useIsoLayoutEffect(() => {
     const container = containerRef.current;
-    const observer =
-      container && typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(requestRecompute)
-        : null;
+    const observation = observationRef.current;
 
-    if (container && observer) observer.observe(container);
+    if (observation?.container === container && observation.measurementMode === measurementMode) {
+      return;
+    }
 
-    if (observer && measurementMode === "actual") {
-      itemObserverRef.current = observer;
+    disconnectObserver();
+    if (!container || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      if (observationRef.current?.observer === observer) requestRecompute();
+    });
+    observationRef.current = { container, measurementMode, observer };
+    observer.observe(container);
+
+    if (measurementMode === "actual") {
       // Match the width lookup: prefer measurement nodes, falling back to live items.
       for (const node of measureNodeMap.current.values()) {
         observer.observe(node, { box: "border-box" });
@@ -67,16 +96,14 @@ export function useMeasurementLifecycle({
         }
       }
     }
+  });
 
+  useIsoLayoutEffect(() => {
     return () => {
-      itemObserverRef.current = null;
-      observer?.disconnect();
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
+      disconnectObserver();
+      cancelPendingFrame();
     };
-  }, [containerRef, itemNodeMap, measureNodeMap, measurementMode, requestRecompute]);
+  }, [disconnectObserver, cancelPendingFrame]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -95,9 +122,10 @@ export function useMeasurementLifecycle({
       }
 
       const next = measureNodeMap.current.get(key) ?? itemNodeMap.current.get(key);
-      const observer = itemObserverRef.current;
-      if (!observer || previous === next) return;
+      const observation = observationRef.current;
+      if (!observation || observation.measurementMode !== "actual" || previous === next) return;
 
+      const { observer } = observation;
       if (previous) observer.unobserve(previous);
       if (next) observer.observe(next, { box: "border-box" });
     },
